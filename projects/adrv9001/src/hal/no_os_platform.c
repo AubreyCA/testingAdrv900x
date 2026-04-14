@@ -53,6 +53,10 @@
 #include "adi_platform_types.h"
 #include "no_os_platform.h"
 
+#include <stdarg.h>
+#include "adi_fpga9001_hal.h"
+#include "hal_customer.h"
+
 /**
  * @brief Opens all neccessary files and device drivers for a specific device
  *
@@ -547,3 +551,16 @@ int32_t (*adi_hal_TxAttenTableEntryGet)(void *devHalCfg,
 					const char *txAttenTablePath, uint16_t lineCount, uint16_t *attenIndex,
 					uint8_t *txAttenHp,
 					uint16_t *txAttenMult) = no_os_tx_atten_table_entry_get;
+int32_t(*adi_fpga9001_hal_Register_Read)(void *devHalCfg, const uint32_t addr, uint32_t *data) = no_os_spi_read;
+
+int32_t(*adi_fpga9001_hal_Register_Write)(void *devHalCfg, uint32_t addr, uint32_t data) = no_os_spi_write;
+
+int32_t(*adi_fpga9001_hal_Ram_Read)(void *devHalCfg, const uint32_t ramAddress, uint32_t data[], uint32_t length) =customer_adi_fpga9001_hal_ram_read;
+
+int32_t(*adi_fpga9001_hal_Ram_Write)(void *devHalCfg, const uint32_t ramAddress, uint32_t data[], uint32_t length) = customer_adi_fpga9001_hal_ram_write;
+
+int32_t(*adi_fpga9001_hal_SsiType_Set)(void *devHalCfg, adi_fpga9001_SsiType_e ssiType) = customer_adi_fpga9001_hal_SsiType_Set;
+
+int32_t(*adi_fpga9001_hal_DmaRelativeAddress_Get)(void *devHalCfg, adi_fpga9001_hal_Dma_e dma, uint32_t *addr) = customer_adi_fpga9001_hal_DmaRelativeAddress_Get;
+
+int32_t(*adi_fpga9001_hal_CurrentPlatform_Get)(void *devHalCfg, adi_fpga9001_Platform_e *platform) = customer_adi_fpga9001_hal_CurrentPlatform_Get;

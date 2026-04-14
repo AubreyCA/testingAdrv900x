@@ -20,8 +20,15 @@ INCS += $(DRIVERS)/rf-transceiver/navassa/adrv9002.h \
 	$(PROJECT)/src/app/Navassa_CMOS_profile.h \
 	$(PROJECT)/src/app/Navassa_LVDS_profile.h
 # hal
-SRCS += $(PROJECT)/src/hal/no_os_platform.c
+SRCS += $(PROJECT)/src/hal/no_os_platform.c \
+		$(wildcard $(PROJECT)/src/hal/app/*.c) \
+		$(wildcard $(PROJECT)/src/hal/fpga9001/public/src/*.c) \
+		$(wildcard $(PROJECT)/src/hal/fpga9001/private/src/*.c)
+
 INCS += $(PROJECT)/src/hal/parameters.h \
+	$(wildcard $(PROJECT)/src/hal/app/*.h) \
+	$(wildcard $(PROJECT)/src/hal/fpga9001/public/include/*.h) \
+	$(wildcard $(PROJECT)/src/hal/fpga9001/private/include/*.h) \
 	$(PROJECT)/src/hal/no_os_platform.h \
 	$(PROJECT)/src/hal/adi_platform.h \
 	$(PROJECT)/src/hal/adi_platform_types.h \
