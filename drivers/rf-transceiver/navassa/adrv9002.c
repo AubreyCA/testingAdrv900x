@@ -990,7 +990,8 @@ static int adrv9001_rx_path_config(struct adrv9002_rf_phy *phy,
 			return ret;
 
 agc_cfg:
-		ret = api_call(phy, adi_adrv9001_Rx_GainControl_Configure,
+		ret = api_call(phy, adi_adrv9001_Rx_GainContro
+			l_Configure,
 			       rx->channel.number, &rx->agc);
 		if (ret)
 			return ret;
@@ -1808,7 +1809,7 @@ int adrv9002_setup(struct adrv9002_rf_phy *phy)
 	if (ret)
 		return ret;
 
-	adrv9002_compute_init_cals(phy);
+	// adrv9002_compute_init_cals(phy);
 
 	adrv9002_log_enable(&phy->adrv9001->common);
 
