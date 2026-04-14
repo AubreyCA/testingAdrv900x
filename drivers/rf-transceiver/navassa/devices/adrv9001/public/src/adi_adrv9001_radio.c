@@ -612,6 +612,7 @@ int32_t adi_adrv9001_Radio_Channels_EnableRf(adi_adrv9001_Device_t *adrv9001,
     uint8_t i = 0;
     uint8_t port_index = 0;
     uint8_t chan_index = 0;
+    adi_adrv9001_ChannelEnableMode_e enableMode = ADI_ADRV9001_SPI_MODE;
     adi_adrv9001_RadioState_t currentState = { 0 };
 
     ADI_PERFORM_VALIDATION(adi_adrv9001_Channel_State_GenericValidate, adrv9001, ports, channels, length);
@@ -621,6 +622,18 @@ int32_t adi_adrv9001_Radio_Channels_EnableRf(adi_adrv9001_Device_t *adrv9001,
     ADI_EXPECT(adi_adrv9001_Radio_State_Get, adrv9001, &currentState);
     for (i = 0; i < length; i++)
     {
+        ADI_EXPECT(adi_adrv9001_Radio_ChannelEnableMode_Get, adrv9001, ports[i], channels[i], &enableMode);
+        if (ADI_ADRV9001_SPI_MODE != enableMode)
+        {
+            ADI_ERROR_REPORT(&adrv9001->common,
+                             ADI_COMMON_ERRSRC_API,
+                             ADI_COMMON_ERR_API_FAIL,
+                             ADI_COMMON_ACT_ERR_CHECK_PARAM,
+                             enableMode,
+                             "Error while attempting to enable/disable RF for channel. Channel enable mode must be ADI_ADRV9001_SPI_MODE");
+            ADI_API_RETURN(adrv9001);
+        }
+
         adi_common_port_to_index(ports[i], &port_index);
         adi_common_channel_to_index(channels[i], &chan_index);
         if (currentState.channelStates[port_index][chan_index] != ADI_ADRV9001_CHANNEL_PRIMED &&
@@ -819,9 +832,9 @@ int32_t adi_adrv9001_Radio_Channels_PowerUp(adi_adrv9001_Device_t *adrv9001,
     ADI_API_RETURN(adrv9001);
 }
 
-static int32_t adi_adrv9001_Radio_Channel_ToCalibrated(adi_adrv9001_Device_t *adrv9001,
-						       adi_common_Port_e port,
-						       adi_common_ChannelNumber_e channel)
+int32_t adi_adrv9001_Radio_Channel_ToCalibrated(adi_adrv9001_Device_t *adrv9001,
+                                                adi_common_Port_e port,
+                                                adi_common_ChannelNumber_e channel)
 {
     uint8_t port_index = 0;
     uint8_t chan_index = 0;
@@ -857,9 +870,9 @@ static int32_t adi_adrv9001_Radio_Channel_ToCalibrated(adi_adrv9001_Device_t *ad
     ADI_API_RETURN(adrv9001)
 }
 
-static int32_t adi_adrv9001_Radio_Channel_ToPrimed(adi_adrv9001_Device_t *adrv9001,
-						   adi_common_Port_e port,
-						   adi_common_ChannelNumber_e channel)
+int32_t adi_adrv9001_Radio_Channel_ToPrimed(adi_adrv9001_Device_t *adrv9001,
+                                            adi_common_Port_e port,
+                                            adi_common_ChannelNumber_e channel)
 {
     uint8_t port_index = 0;
     uint8_t chan_index = 0;
@@ -896,9 +909,9 @@ static int32_t adi_adrv9001_Radio_Channel_ToPrimed(adi_adrv9001_Device_t *adrv90
     ADI_API_RETURN(adrv9001)
 }
 
-static int32_t adi_adrv9001_Radio_Channel_ToRfEnabled(adi_adrv9001_Device_t *adrv9001,
-						      adi_common_Port_e port,
-						      adi_common_ChannelNumber_e channel)
+int32_t adi_adrv9001_Radio_Channel_ToRfEnabled(adi_adrv9001_Device_t *adrv9001,
+                                               adi_common_Port_e port,
+                                               adi_common_ChannelNumber_e channel)
 {
     uint8_t port_index = 0;
     uint8_t chan_index = 0;
@@ -951,21 +964,7 @@ int32_t adi_adrv9001_Radio_Channel_ToState(adi_adrv9001_Device_t *adrv9001,
                                            adi_common_ChannelNumber_e channel,
                                            adi_adrv9001_ChannelState_e state)
 {
-    adi_adrv9001_ChannelEnableMode_e enableMode;
-
     ADI_PERFORM_VALIDATION(adi_adrv9001_Radio_Channel_ToState_Validate, adrv9001, port, channel, state);
-
-    ADI_EXPECT(adi_adrv9001_Radio_ChannelEnableMode_Get, adrv9001, port, channel, &enableMode);
-    if (ADI_ADRV9001_SPI_MODE != enableMode)
-    {
-            ADI_ERROR_REPORT(&adrv9001->common,
-                             ADI_COMMON_ERRSRC_API,
-                             ADI_COMMON_ERR_API_FAIL,
-                             ADI_COMMON_ACT_ERR_CHECK_PARAM,
-                             enableMode,
-                             "Error while attempting to change RF State for channel. Channel enable mode must be ADI_ADRV9001_SPI_MODE");
-            ADI_API_RETURN(adrv9001);
-    }
 
     switch (state)
     {
@@ -1020,6 +1019,12 @@ static __maybe_unused int32_t __maybe_unused adi_adrv9001_Radio_PllLoopFilter_Se
                         MINIMUM_POWER_SCALE_FACTOR,
                         MAXIMUM_POWER_SCALE_FACTOR);
 
+    /*Check that loop filter coefficent mode is 0-1*/
+    ADI_RANGE_CHECK(adrv9001,
+                        pllLoopFilterConfig->loopCoefficientMode,
+                        ADI_ADRV9001_PLL_LF_COEFFICIENT_CALCULATE,
+                        ADI_ADRV9001_PLL_LF_COEFFICIENT_LOOKUP_TABLE);
+
     ADI_API_RETURN(adrv9001);
 }
 
@@ -1027,7 +1032,7 @@ int32_t adi_adrv9001_Radio_PllLoopFilter_Set(adi_adrv9001_Device_t *adrv9001,
                                              adi_adrv9001_Pll_e pll,
                                              adi_adrv9001_PllLoopFilterCfg_t *pllLoopFilterConfig)
 {
-    uint8_t armData[4] = { 0 };
+    uint8_t armData[5] = { 0 };
     uint8_t extData[3] = { 0 };
 #if !ADI_ADRV9001_PRE_MCS_BROADCAST_DISABLE > 0
 	int32_t halError = ADI_COMMON_ACT_NO_ACTION;
@@ -1040,6 +1045,7 @@ int32_t adi_adrv9001_Radio_PllLoopFilter_Set(adi_adrv9001_Device_t *adrv9001,
     armData[1] = (uint8_t)(pllLoopFilterConfig->loopBandwidth_kHz & 0x00FF);
     armData[2] = (uint8_t)((pllLoopFilterConfig->loopBandwidth_kHz >> 8) & 0x00FF);
     armData[3] = pllLoopFilterConfig->powerScale;
+    armData[4] = pllLoopFilterConfig->loopCoefficientMode;
 
     /* Write PLL Frequency to ARM mailbox */
     ADI_EXPECT(adi_adrv9001_arm_Memory_Write,
@@ -1097,7 +1103,7 @@ int32_t adi_adrv9001_Radio_PllLoopFilter_Get(adi_adrv9001_Device_t *adrv9001,
                                              adi_adrv9001_Pll_e pll,
                                              adi_adrv9001_PllLoopFilterCfg_t *pllLoopFilterConfig)
 {
-    uint8_t armData[6] = { 0 };
+    uint8_t armData[7] = { 0 };
     uint8_t extData[3] = { 0 };
 
     ADI_PERFORM_VALIDATION(adi_adrv9001_Radio_PllLoopFilter_Get_Validate, adrv9001, pll, pllLoopFilterConfig);
@@ -1134,6 +1140,7 @@ int32_t adi_adrv9001_Radio_PllLoopFilter_Get(adi_adrv9001_Device_t *adrv9001,
     pllLoopFilterConfig->powerScale = armData[3];
     pllLoopFilterConfig->effectiveLoopBandwidth_kHz = (((uint16_t)armData[4]) |
                                                        ((uint16_t)armData[5] << 8));
+	pllLoopFilterConfig->loopCoefficientMode = (adi_adrv9001_PllLfCoefficientMode_e)armData[6];
 
     ADI_API_RETURN(adrv9001);
 }

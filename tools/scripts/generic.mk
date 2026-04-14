@@ -157,7 +157,7 @@ endif
 #------------------------------------------------------------------------------
 CFLAGS += $(NEW_CFLAGS)
 CPPFLAGS += $(NEW_CFLAGS)
-CFLAGS += -Wall								\
+CFLAGS += 							\
 	 -Wextra							\
 	 -Wno-unused-parameter						\
 	 -MMD 								\

@@ -24,6 +24,11 @@
 #include "initialize.h"
 #include "adi_adrv9001_utilities.h"
 #include "adrv9002.h"
+#include <stdio.h>
+
+#define LOG_COMPLETION(func) do { printf("%s\n", func " completed."); fflush(stdout); } while(0)
+
+
 
 int initialize(adi_adrv9001_Device_t * adrv9001Device_0, struct adrv9002_rf_phy * phy)
 {
@@ -31,11 +36,13 @@ int initialize(adi_adrv9001_Device_t * adrv9001Device_0, struct adrv9002_rf_phy 
 
 
 	printf("%s", "Preparing to initialize ADRV9001.");
+	fflush(stdout);
 	/* Begin region  IAdrv9001BoardEe.Initialize(initializationParameters, phase) */
 	// // error_code = adi_fpga9001_hal_wrapper_SsiType_Set(fpga9001Device_0, ADI_FPGA9001_SSI_TYPE_CMOS);
 	// ADI_HANDLE_ERROR(error_code, fpga9001Device_0);
 	
 	error_code = adi_adrv9001_HwClose(adrv9001Device_0);
+	LOG_COMPLETION("adi_adrv9001_HwClose");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	adi_adrv9001_SpiSettings_t spiSettings = { 
@@ -46,21 +53,27 @@ int initialize(adi_adrv9001_Device_t * adrv9001Device_0, struct adrv9002_rf_phy 
 		.cmosPadDrvStrength = ADI_ADRV9001_CMOSPAD_DRV_STRONG };
 
 	error_code = adi_adrv9001_HwOpen(adrv9001Device_0, &spiSettings);
+	LOG_COMPLETION("adi_adrv9001_HwOpen");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_HwReset(adrv9001Device_0);
+	LOG_COMPLETION("adi_adrv9001_HwReset");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_InitAnalog(adrv9001Device_0, &init_4, ADI_ADRV9001_DEVICECLOCKDIVISOR_4);
+	LOG_COMPLETION("adi_adrv9001_InitAnalog");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_arm_AhbSpiBridge_Enable(adrv9001Device_0);
+	LOG_COMPLETION("adi_adrv9001_arm_AhbSpiBridge_Enable");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	error_code = adi_adrv9001_Utilities_StreamImage_Load(phy->adrv9001, "Navassa_Stream.bin", ADI_ADRV9001_ARM_SINGLE_SPI_WRITE_MODE_STANDARD_BYTES_252);
+	LOG_COMPLETION("adi_adrv9001_Utilities_StreamImage_Load");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 
 	/* program arm firmware */
 	error_code = adi_adrv9001_Utilities_ArmImage_Load(phy->adrv9001, "Navassa_EvaluationFw.bin", ADI_ADRV9001_ARM_SINGLE_SPI_WRITE_MODE_STANDARD_BYTES_252);
+	LOG_COMPLETION("adi_adrv9001_Utilities_ArmImage_Load");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 
 	// uint8_t* stream_binary_STANDARD_BYTES_252;
@@ -88,9 +101,11 @@ int initialize(adi_adrv9001_Device_t * adrv9001Device_0, struct adrv9002_rf_phy 
 	// ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_arm_Profile_Write(adrv9001Device_0, &init_4);
+	LOG_COMPLETION("adi_adrv9001_arm_Profile_Write");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_arm_PfirProfiles_Write(adrv9001Device_0, &init_4);
+	LOG_COMPLETION("adi_adrv9001_arm_PfirProfiles_Write");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	adi_adrv9001_RxLnaConfig_t lnaConfig_ORX_1_CORRECTION_TABLE = { 
@@ -105,36 +120,46 @@ int initialize(adi_adrv9001_Device_t * adrv9001Device_0, struct adrv9002_rf_phy 
 		.lnaType = ADI_ADRV9001_EXTERNAL_LNA_TYPE_SINGLE };
 
 	error_code = adi_adrv9001_Rx_GainTable_Write(adrv9001Device_0, ADI_ORX, ADI_CHANNEL_1, 14, gainTableRows_ORX_1_CORRECTION_TABLE, 13, &lnaConfig_ORX_1_CORRECTION_TABLE, ADI_ADRV9001_RX_GAIN_CORRECTION_TABLE);
+	LOG_COMPLETION("adi_adrv9001_Rx_GainTable_Write");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Rx_GainTable_Write(adrv9001Device_0, ADI_ORX, ADI_CHANNEL_2, 14, gainTableRows_ORX_2_CORRECTION_TABLE, 13, &lnaConfig_ORX_1_CORRECTION_TABLE, ADI_ADRV9001_RX_GAIN_CORRECTION_TABLE);
+	LOG_COMPLETION("adi_adrv9001_Rx_GainTable_Write");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Rx_GainTable_Write(adrv9001Device_0, ADI_RX, ADI_CHANNEL_1, 255, gainTableRows_RX_1_CORRECTION_TABLE, 69, &lnaConfig_ORX_1_CORRECTION_TABLE, ADI_ADRV9001_RX_GAIN_CORRECTION_TABLE);
+	LOG_COMPLETION("adi_adrv9001_Rx_GainTable_Write");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Rx_GainTable_Write(adrv9001Device_0, ADI_RX, ADI_CHANNEL_2, 255, gainTableRows_RX_2_CORRECTION_TABLE, 69, &lnaConfig_ORX_1_CORRECTION_TABLE, ADI_ADRV9001_RX_GAIN_CORRECTION_TABLE);
+	LOG_COMPLETION("adi_adrv9001_Rx_GainTable_Write");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Tx_AttenuationTable_Write(adrv9001Device_0, 3, 0, attenTableRows, 960);
+	LOG_COMPLETION("adi_adrv9001_Tx_AttenuationTable_Write");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	adi_adrv9001_PowerManagementSettings_t powerManagementSettings = { 
 		.ldoPowerSavingModes = { ADI_ADRV9001_LDO_POWER_SAVING_MODE_1, ADI_ADRV9001_LDO_POWER_SAVING_MODE_1, ADI_ADRV9001_LDO_POWER_SAVING_MODE_1, ADI_ADRV9001_LDO_POWER_SAVING_MODE_1, ADI_ADRV9001_LDO_POWER_SAVING_MODE_1, ADI_ADRV9001_LDO_POWER_SAVING_MODE_1, ADI_ADRV9001_LDO_POWER_SAVING_MODE_1, ADI_ADRV9001_LDO_POWER_SAVING_MODE_1, ADI_ADRV9001_LDO_POWER_SAVING_MODE_1, ADI_ADRV9001_LDO_POWER_SAVING_MODE_1, ADI_ADRV9001_LDO_POWER_SAVING_MODE_1, ADI_ADRV9001_LDO_POWER_SAVING_MODE_1, ADI_ADRV9001_LDO_POWER_SAVING_MODE_1, ADI_ADRV9001_LDO_POWER_SAVING_MODE_1, ADI_ADRV9001_LDO_POWER_SAVING_MODE_1, ADI_ADRV9001_LDO_POWER_SAVING_MODE_1, ADI_ADRV9001_LDO_POWER_SAVING_MODE_1, ADI_ADRV9001_LDO_POWER_SAVING_MODE_1, ADI_ADRV9001_LDO_POWER_SAVING_MODE_1 } };
 
 	error_code = adi_adrv9001_powermanagement_Configure(adrv9001Device_0, &powerManagementSettings);
+	LOG_COMPLETION("adi_adrv9001_powermanagement_Configure");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_arm_Start(adrv9001Device_0);
+	LOG_COMPLETION("adi_adrv9001_arm_Start");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_arm_StartStatus_Check(adrv9001Device_0, 5000000);
+	LOG_COMPLETION("adi_adrv9001_arm_StartStatus_Check");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Tx_OutputPowerBoost_Set(adrv9001Device_0, ADI_CHANNEL_1, false);
+	LOG_COMPLETION("adi_adrv9001_Tx_OutputPowerBoost_Set");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Tx_OutputPowerBoost_Set(adrv9001Device_0, ADI_CHANNEL_2, false);
+	LOG_COMPLETION("adi_adrv9001_Tx_OutputPowerBoost_Set");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	adi_adrv9001_SsiCalibrationCfg_t ssiCalibration_1_CMOS = { 
@@ -149,12 +174,15 @@ int initialize(adi_adrv9001_Device_t * adrv9001Device_0, struct adrv9002_rf_phy 
 		.txQDataDelay = { 0 } };
 
 	error_code = adi_adrv9001_Ssi_Delay_Configure(adrv9001Device_0, ADI_CHANNEL_1, ADI_ADRV9001_SSI_TYPE_CMOS, &ssiCalibration_1_CMOS);
+	LOG_COMPLETION("adi_adrv9001_Ssi_Delay_Configure");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Ssi_Delay_Configure(adrv9001Device_0, ADI_CHANNEL_2, ADI_ADRV9001_SSI_TYPE_CMOS, &ssiCalibration_1_CMOS);
+	LOG_COMPLETION("adi_adrv9001_Ssi_Delay_Configure");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_gpio_ControlInit_Configure(adrv9001Device_0, &gpioCtrlInitCfg);
+	LOG_COMPLETION("adi_adrv9001_gpio_ControlInit_Configure");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	adi_adrv9001_PllLoopFilterCfg_t pllLoopFilterConfig_LO1 = { 
@@ -165,12 +193,15 @@ int initialize(adi_adrv9001_Device_t * adrv9001Device_0, struct adrv9002_rf_phy 
 		.loopCoefficientMode = ADI_ADRV9001_PLL_LF_COEFFICIENT_CALCULATE };
 
 	error_code = adi_adrv9001_Radio_PllLoopFilter_Set(adrv9001Device_0, ADI_ADRV9001_PLL_LO1, &pllLoopFilterConfig_LO1);
+	LOG_COMPLETION("adi_adrv9001_Radio_PllLoopFilter_Set");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Radio_PllLoopFilter_Set(adrv9001Device_0, ADI_ADRV9001_PLL_LO2, &pllLoopFilterConfig_LO1);
+	LOG_COMPLETION("adi_adrv9001_Radio_PllLoopFilter_Set");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Radio_PllLoopFilter_Set(adrv9001Device_0, ADI_ADRV9001_PLL_AUX, &pllLoopFilterConfig_LO1);
+	LOG_COMPLETION("adi_adrv9001_Radio_PllLoopFilter_Set");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	adi_adrv9001_PowerSavingAndMonitorMode_MonitorModeRssiCfg_t monitorModeRssiCfg = { 
@@ -180,6 +211,7 @@ int initialize(adi_adrv9001_Device_t * adrv9001Device_0, struct adrv9002_rf_phy 
 		.measurementDuration_samples = 10 };
 
 	error_code = adi_adrv9001_powerSavingAndMonitorMode_MonitorMode_Rssi_Configure(adrv9001Device_0, &monitorModeRssiCfg);
+	LOG_COMPLETION("adi_adrv9001_powerSavingAndMonitorMode_MonitorMode_Rssi_Configure");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	adi_adrv9001_PowerSavingAndMonitorMode_MonitorModeDmrSearchCfg_t dmrSearchCfg = { 
@@ -190,6 +222,7 @@ int initialize(adi_adrv9001_Device_t * adrv9001Device_0, struct adrv9002_rf_phy 
 		.detTgtMin = 880000 };
 
 	error_code = adi_adrv9001_powerSavingAndMonitorMode_MonitorMode_DmrSearch_Configure(adrv9001Device_0, &dmrSearchCfg);
+	LOG_COMPLETION("adi_adrv9001_powerSavingAndMonitorMode_MonitorMode_DmrSearch_Configure");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	adi_adrv9001_RxPortSwitchCfg_t switchConfig = { 
@@ -201,6 +234,7 @@ int initialize(adi_adrv9001_Device_t * adrv9001Device_0, struct adrv9002_rf_phy 
 		.manualRxPortSwitch = false };
 
 	error_code = adi_adrv9001_Rx_PortSwitch_Configure(adrv9001Device_0, &switchConfig);
+	LOG_COMPLETION("adi_adrv9001_Rx_PortSwitch_Configure");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	adi_adrv9001_Carrier_t carrier_RX_1 = { 
@@ -210,6 +244,7 @@ int initialize(adi_adrv9001_Device_t * adrv9001Device_0, struct adrv9002_rf_phy 
 		.manualRxport = ADI_ADRV9001_RX_A };
 
 	error_code = adi_adrv9001_Radio_Carrier_Configure(adrv9001Device_0, ADI_RX, ADI_CHANNEL_1, &carrier_RX_1);
+	LOG_COMPLETION("adi_adrv9001_Radio_Carrier_Configure");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	adi_adrv9001_ChannelEnablementDelays_t delays_RX_1 = { 
@@ -220,42 +255,53 @@ int initialize(adi_adrv9001_Device_t * adrv9001Device_0, struct adrv9002_rf_phy 
 		.holdDelay = 0 };
 
 	error_code = adi_adrv9001_Radio_ChannelEnablementDelays_Configure(adrv9001Device_0, ADI_RX, ADI_CHANNEL_1, &delays_RX_1);
+	LOG_COMPLETION("adi_adrv9001_Radio_ChannelEnablementDelays_Configure");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Rx_AdcSwitchEnable_Set(adrv9001Device_0, ADI_CHANNEL_1, false);
+	LOG_COMPLETION("adi_adrv9001_Rx_AdcSwitchEnable_Set");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Ssi_PowerDown_Set(adrv9001Device_0, ADI_RX, ADI_CHANNEL_1, ADI_ADRV9001_SSI_POWER_DOWN_DISABLED);
+	LOG_COMPLETION("adi_adrv9001_Ssi_PowerDown_Set");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Radio_Carrier_Configure(adrv9001Device_0, ADI_RX, ADI_CHANNEL_2, &carrier_RX_1);
+	LOG_COMPLETION("adi_adrv9001_Radio_Carrier_Configure");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Radio_ChannelEnablementDelays_Configure(adrv9001Device_0, ADI_RX, ADI_CHANNEL_2, &delays_RX_1);
+	LOG_COMPLETION("adi_adrv9001_Radio_ChannelEnablementDelays_Configure");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Rx_AdcSwitchEnable_Set(adrv9001Device_0, ADI_CHANNEL_2, false);
+	LOG_COMPLETION("adi_adrv9001_Rx_AdcSwitchEnable_Set");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Ssi_PowerDown_Set(adrv9001Device_0, ADI_RX, ADI_CHANNEL_2, ADI_ADRV9001_SSI_POWER_DOWN_DISABLED);
+	LOG_COMPLETION("adi_adrv9001_Ssi_PowerDown_Set");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	adi_adrv9001_Carrier_t carrier_TX_1 = { 
 		.loGenOptimization = ADI_ADRV9001_LO_GEN_OPTIMIZATION_POWER_CONSUMPTION, 
-		.carrierFrequency_Hz = 2400100000, 
+		.carrierFrequency_Hz = 2400500000, 
 		.intermediateFrequency_Hz = 0, 
 		.manualRxport = ADI_ADRV9001_RX_A };
 
 	error_code = adi_adrv9001_Radio_Carrier_Configure(adrv9001Device_0, ADI_TX, ADI_CHANNEL_1, &carrier_TX_1);
+	LOG_COMPLETION("adi_adrv9001_Radio_Carrier_Configure");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Radio_ChannelEnablementDelays_Configure(adrv9001Device_0, ADI_TX, ADI_CHANNEL_1, &delays_RX_1);
+	LOG_COMPLETION("adi_adrv9001_Radio_ChannelEnablementDelays_Configure");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_cals_ExternalPathDelay_Set(adrv9001Device_0, ADI_CHANNEL_1, 0);
+	LOG_COMPLETION("adi_adrv9001_cals_ExternalPathDelay_Set");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Ssi_PowerDown_Set(adrv9001Device_0, ADI_TX, ADI_CHANNEL_1, ADI_ADRV9001_SSI_POWER_DOWN_DISABLED);
+	LOG_COMPLETION("adi_adrv9001_Ssi_PowerDown_Set");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	adi_adrv9001_SlewRateLimiterCfg_t config_1 = { 
@@ -266,21 +312,27 @@ int initialize(adi_adrv9001_Device_t * adrv9001Device_0, struct adrv9002_rf_phy 
 		.srlStatisticsMode = ADI_ADRV9001_SRL_STATISTICS_MIN_SLEW_FACTOR_OBSERVED };
 
 	error_code = adi_adrv9001_Tx_SlewRateLimiter_Configure(adrv9001Device_0, ADI_CHANNEL_1, &config_1);
+	LOG_COMPLETION("adi_adrv9001_Tx_SlewRateLimiter_Configure");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Radio_Carrier_Configure(adrv9001Device_0, ADI_TX, ADI_CHANNEL_2, &carrier_TX_1);
+	LOG_COMPLETION("adi_adrv9001_Radio_Carrier_Configure");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Radio_ChannelEnablementDelays_Configure(adrv9001Device_0, ADI_TX, ADI_CHANNEL_2, &delays_RX_1);
+	LOG_COMPLETION("adi_adrv9001_Radio_ChannelEnablementDelays_Configure");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_cals_ExternalPathDelay_Set(adrv9001Device_0, ADI_CHANNEL_2, 0);
+	LOG_COMPLETION("adi_adrv9001_cals_ExternalPathDelay_Set");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Ssi_PowerDown_Set(adrv9001Device_0, ADI_TX, ADI_CHANNEL_2, ADI_ADRV9001_SSI_POWER_DOWN_DISABLED);
+	LOG_COMPLETION("adi_adrv9001_Ssi_PowerDown_Set");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Tx_SlewRateLimiter_Configure(adrv9001Device_0, ADI_CHANNEL_2, &config_1);
+	LOG_COMPLETION("adi_adrv9001_Tx_SlewRateLimiter_Configure");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	adi_adrv9001_PllConfig_t pllConfig_LO1 = { 
@@ -288,9 +340,11 @@ int initialize(adi_adrv9001_Device_t * adrv9001Device_0, struct adrv9002_rf_phy 
 		.pllPower = ADI_ADRV9001_PLL_POWER_LOW };
 
 	error_code = adi_adrv9001_Radio_Pll_Configure(adrv9001Device_0, ADI_ADRV9001_PLL_LO1, &pllConfig_LO1);
+	LOG_COMPLETION("adi_adrv9001_Radio_Pll_Configure");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Radio_Pll_Configure(adrv9001Device_0, ADI_ADRV9001_PLL_LO2, &pllConfig_LO1);
+	LOG_COMPLETION("adi_adrv9001_Radio_Pll_Configure");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	// adi_adrv9001_McsDelay_t mcsDelay_RX_1 = { 
@@ -314,6 +368,7 @@ int initialize(adi_adrv9001_Device_t * adrv9001Device_0, struct adrv9002_rf_phy 
 // 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_arm_System_Program(adrv9001Device_0, 15);
+	LOG_COMPLETION("adi_adrv9001_arm_System_Program");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	// adi_fpga9001_SsiCalibrationCfg_t ssiCalibration_4 = { 

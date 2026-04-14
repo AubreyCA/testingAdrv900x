@@ -154,7 +154,7 @@ static __maybe_unused int32_t __maybe_unused adi_adrv9001_Rx_GainTable_Write_Val
     ADI_RANGE_CHECK(device, gainTableType, ADI_ADRV9001_RX_GAIN_CORRECTION_TABLE, ADI_ADRV9001_RX_GAIN_COMPENSATION_TABLE);
 
     /*Check that Rx profile or ORx profile is valid*/
-    if (((ADRV9001_BF_EQUAL(device->devStateInfo.profilesValid, ADI_ADRV9001_RX_PROFILE_VALID)) == 0) &&
+	if (((ADRV9001_BF_EQUAL(device->devStateInfo.profilesValid, ADI_ADRV9001_RX_PROFILE_VALID)) == 0) &&
         ((ADRV9001_BF_EQUAL(device->devStateInfo.profilesValid, ADI_ADRV9001_ORX_PROFILE_VALID)) == 0) &&
         ((ADRV9001_BF_EQUAL(device->devStateInfo.profilesValid, ADI_ADRV9001_TX_PROFILE_VALID)) == 0))
     {
@@ -356,9 +356,9 @@ static __maybe_unused int32_t __maybe_unused adi_adrv9001_Rx_GainTable_Read_Vali
 
     ADI_RANGE_CHECK(device, gainIndexOffset, minGainIndex, ADI_ADRV9001_RX_GAIN_INDEX_MAX);
     
-    if (((ADRV9001_BF_EQUAL(device->devStateInfo.profilesValid, ADI_ADRV9001_RX_PROFILE_VALID)) == 0) &&
-        ((ADRV9001_BF_EQUAL(device->devStateInfo.profilesValid, ADI_ADRV9001_ORX_PROFILE_VALID)) == 0) &&
-        ((ADRV9001_BF_EQUAL(device->devStateInfo.profilesValid, ADI_ADRV9001_TX_PROFILE_VALID)) == 0))
+	if (((ADRV9001_BF_EQUAL(device->devStateInfo.profilesValid, ADI_ADRV9001_RX_PROFILE_VALID)) == 0) &&
+	    ((ADRV9001_BF_EQUAL(device->devStateInfo.profilesValid, ADI_ADRV9001_ORX_PROFILE_VALID)) == 0) &&
+	    ((ADRV9001_BF_EQUAL(device->devStateInfo.profilesValid, ADI_ADRV9001_TX_PROFILE_VALID)) == 0))
     {
         ADI_ERROR_REPORT(&device->common,
                          ADI_COMMON_ERRSRC_API,
@@ -1527,13 +1527,6 @@ int32_t adi_adrv9001_Rx_GainIndex_Gpio_Configure(adi_adrv9001_Device_t *device,
     uint8_t gpioCrumb5_4 = 0;
     uint8_t gpioCrumb7_6 = 0;
 
-    uint8_t gpioSource1_0 = 0;
-    uint8_t gpioSource3_2 = 0;
-    uint8_t gpioSource5_4 = 0;
-    uint8_t gpioSource7_6 = 0;
-
-    uint16_t gpioOutEn = 0;
-
     static const uint8_t ADI_ADRV9001_GPIO_SOURCE_RX1_1_0 = 0x10;
     static const uint8_t ADI_ADRV9001_GPIO_SOURCE_RX1_3_2 = 0x11;
     static const uint8_t ADI_ADRV9001_GPIO_SOURCE_RX1_5_4 = 0x12;
@@ -1544,7 +1537,6 @@ int32_t adi_adrv9001_Rx_GainIndex_Gpio_Configure(adi_adrv9001_Device_t *device,
     static const uint8_t ADI_ADRV9001_GPIO_SOURCE_RX2_7_6 = 0x17;
 
     static const int8_t GAIN_INDEX_MUX_ADDRESS = 0x26;
-    static const uint16_t GPIO_SOURCE_SEL_ADDR = 0x56;
 
     ADI_PERFORM_VALIDATION(adi_adrv9001_Rx_GainIndex_Gpio_Configure_Validate, device, channel, gainIndexPinCfgchannel);
 
@@ -1556,58 +1548,65 @@ int32_t adi_adrv9001_Rx_GainIndex_Gpio_Configure(adi_adrv9001_Device_t *device,
     gpioCrumb5_4 = (uint8_t)gainIndexPinCfgchannel->gainIndex_05_04;
     gpioCrumb7_6 = (uint8_t)gainIndexPinCfgchannel->gainChange_gainIndex_06;
 
-    if (ADI_CHANNEL_1 == channel)
-    {
-        gpioSource1_0 = ADI_ADRV9001_GPIO_SOURCE_RX1_1_0;
-        gpioSource3_2 = ADI_ADRV9001_GPIO_SOURCE_RX1_3_2;
-        gpioSource5_4 = ADI_ADRV9001_GPIO_SOURCE_RX1_5_4;
-        gpioSource7_6 = ADI_ADRV9001_GPIO_SOURCE_RX1_7_6;
-    }
-    else
-    {
-        gpioSource1_0 = ADI_ADRV9001_GPIO_SOURCE_RX2_1_0;
-        gpioSource3_2 = ADI_ADRV9001_GPIO_SOURCE_RX2_3_2;
-        gpioSource5_4 = ADI_ADRV9001_GPIO_SOURCE_RX2_5_4;
-        gpioSource7_6 = ADI_ADRV9001_GPIO_SOURCE_RX2_7_6;
-    }
+	if (ADI_CHANNEL_1 == channel)
+	{
+		if (gpioCrumb1_0 != ADI_ADRV9001_GPIO_PIN_CRUMB_UNASSIGNED)
+		{
+			device->devStateInfo.crumbSrcOffset = ADI_ADRV9001_GPIO_SOURCE_RX1_1_0;
+			ADI_EXPECT(adi_adrv9001_gpio_ManualOutput_Configure, device, gpioCrumb1_0);
+			device->devStateInfo.crumbSrcOffset = 0;
+		}
 
-    ADI_EXPECT(adrv9001_NvsRegmapCore_NvsGpioDirectionControlOe_Get, device, &gpioOutEn);
+		if (gpioCrumb3_2 != ADI_ADRV9001_GPIO_PIN_CRUMB_UNASSIGNED)
+		{
+			device->devStateInfo.crumbSrcOffset = ADI_ADRV9001_GPIO_SOURCE_RX1_3_2;
+			ADI_EXPECT(adi_adrv9001_gpio_ManualOutput_Configure, device, gpioCrumb3_2);
+			device->devStateInfo.crumbSrcOffset = 0;
+		}
 
-	if (gpioCrumb1_0 != ADI_ADRV9001_GPIO_PIN_CRUMB_UNASSIGNED)
-	{
-		gpioOutEn |= (1 << (gpioCrumb1_0 * 2 - 1)) | (1 << (gpioCrumb1_0 * 2 - 2));
-	}
-	if(gpioCrumb3_2 != ADI_ADRV9001_GPIO_PIN_CRUMB_UNASSIGNED)
-	{
-		gpioOutEn |= (1 << (gpioCrumb3_2 * 2 - 1)) | (1 << (gpioCrumb3_2 * 2 - 2));
-	}
-	if (gpioCrumb5_4 != ADI_ADRV9001_GPIO_PIN_CRUMB_UNASSIGNED)
-	{
-		gpioOutEn |= (1 << (gpioCrumb5_4 * 2 - 1)) | (1 << (gpioCrumb5_4 * 2 - 2));
-	}
-	if (gpioCrumb7_6 != ADI_ADRV9001_GPIO_PIN_CRUMB_UNASSIGNED)
-	{
-		gpioOutEn |= (1 << (gpioCrumb7_6 * 2 - 1)) | (1 << (gpioCrumb7_6 * 2 - 2));
-	}
+		if (gpioCrumb5_4 != ADI_ADRV9001_GPIO_PIN_CRUMB_UNASSIGNED)
+		{
+			device->devStateInfo.crumbSrcOffset = ADI_ADRV9001_GPIO_SOURCE_RX1_5_4;
+			ADI_EXPECT(adi_adrv9001_gpio_ManualOutput_Configure, device, gpioCrumb5_4);
+			device->devStateInfo.crumbSrcOffset = 0;
+		}
 
-    ADI_EXPECT(adrv9001_NvsRegmapCore_NvsGpioDirectionControlOe_Set, device, gpioOutEn);
+		if (gpioCrumb7_6 != ADI_ADRV9001_GPIO_PIN_CRUMB_UNASSIGNED)
+		{
+			device->devStateInfo.crumbSrcOffset = ADI_ADRV9001_GPIO_SOURCE_RX1_7_6;
+			ADI_EXPECT(adi_adrv9001_gpio_ManualOutput_Configure, device, gpioCrumb7_6);
+			device->devStateInfo.crumbSrcOffset = 0;
+		}
+	}
+	else
+	{
+		if (gpioCrumb1_0 != ADI_ADRV9001_GPIO_PIN_CRUMB_UNASSIGNED)
+		{
+			device->devStateInfo.crumbSrcOffset = ADI_ADRV9001_GPIO_SOURCE_RX2_1_0;
+			ADI_EXPECT(adi_adrv9001_gpio_ManualOutput_Configure, device, gpioCrumb1_0);
+			device->devStateInfo.crumbSrcOffset = 0;
+		}
 
-    /* Configure source */
-	if (gpioCrumb1_0 != ADI_ADRV9001_GPIO_PIN_CRUMB_UNASSIGNED)
-	{
-		ADRV9001_SPIWRITEBYTE(device, "GPIO_SOURCE_SEL", (GPIO_SOURCE_SEL_ADDR + gpioCrumb1_0 - 1), gpioSource1_0);
-	}
-	if (gpioCrumb3_2 != ADI_ADRV9001_GPIO_PIN_CRUMB_UNASSIGNED)
-	{
-		ADRV9001_SPIWRITEBYTE(device, "GPIO_SOURCE_SEL", (GPIO_SOURCE_SEL_ADDR + gpioCrumb3_2 - 1), gpioSource3_2);
-	}
-	if (gpioCrumb5_4 != ADI_ADRV9001_GPIO_PIN_CRUMB_UNASSIGNED)
-	{
-		ADRV9001_SPIWRITEBYTE(device, "GPIO_SOURCE_SEL", (GPIO_SOURCE_SEL_ADDR + gpioCrumb5_4 - 1), gpioSource5_4);
-	}
-	if (gpioCrumb7_6 != ADI_ADRV9001_GPIO_PIN_CRUMB_UNASSIGNED)
-	{
-		ADRV9001_SPIWRITEBYTE(device, "GPIO_SOURCE_SEL", (GPIO_SOURCE_SEL_ADDR + gpioCrumb7_6 - 1), gpioSource7_6);
+		if (gpioCrumb3_2 != ADI_ADRV9001_GPIO_PIN_CRUMB_UNASSIGNED)
+		{
+			device->devStateInfo.crumbSrcOffset = ADI_ADRV9001_GPIO_SOURCE_RX2_3_2;
+			ADI_EXPECT(adi_adrv9001_gpio_ManualOutput_Configure, device, gpioCrumb3_2);
+			device->devStateInfo.crumbSrcOffset = 0;
+		}
+
+		if (gpioCrumb5_4 != ADI_ADRV9001_GPIO_PIN_CRUMB_UNASSIGNED)
+		{
+			device->devStateInfo.crumbSrcOffset = ADI_ADRV9001_GPIO_SOURCE_RX2_5_4;
+			ADI_EXPECT(adi_adrv9001_gpio_ManualOutput_Configure, device, gpioCrumb5_4);
+			device->devStateInfo.crumbSrcOffset = 0;
+		}
+
+		if (gpioCrumb7_6 != ADI_ADRV9001_GPIO_PIN_CRUMB_UNASSIGNED)
+		{
+			device->devStateInfo.crumbSrcOffset = ADI_ADRV9001_GPIO_SOURCE_RX2_7_6;
+			ADI_EXPECT(adi_adrv9001_gpio_ManualOutput_Configure, device, gpioCrumb7_6);
+			device->devStateInfo.crumbSrcOffset = 0;
+		}
 	}
 
     ADI_EXPECT(adrv9001_NvsRegmapRx_ControlOutMuxSel_Set, device, instance, GAIN_INDEX_MUX_ADDRESS);
@@ -1648,7 +1647,7 @@ static __maybe_unused int32_t __maybe_unused adi_adrv9001_Rx_PortSwitch_Configur
     /* NULL pointer check */
     ADI_NULL_PTR_RETURN(&device->common, switchConfig);    
 
-    /* Freuqency range check */
+    /* Frequency range check */
     ADI_RANGE_CHECK_X(device, switchConfig->minFreqPortA_Hz, ADI_ADRV9001_CARRIER_FREQUENCY_MIN_HZ, ADI_ADRV9001_CARRIER_FREQUENCY_MAX_HZ, "%llu");    
     ADI_RANGE_CHECK_X(device, switchConfig->maxFreqPortA_Hz, ADI_ADRV9001_CARRIER_FREQUENCY_MIN_HZ, ADI_ADRV9001_CARRIER_FREQUENCY_MAX_HZ, "%llu");    
     ADI_RANGE_CHECK_X(device, switchConfig->minFreqPortB_Hz, ADI_ADRV9001_CARRIER_FREQUENCY_MIN_HZ, ADI_ADRV9001_CARRIER_FREQUENCY_MAX_HZ, "%llu");    
@@ -1667,18 +1666,22 @@ static __maybe_unused int32_t __maybe_unused adi_adrv9001_Rx_PortSwitch_Configur
         ADI_API_RETURN(device)
     }
 
-    /* Make sure the two ranges do not overlap */
-    if ((switchConfig->minFreqPortA_Hz <= switchConfig->maxFreqPortB_Hz) &&
-        (switchConfig->minFreqPortB_Hz <= switchConfig->maxFreqPortA_Hz))
-    {
-        ADI_ERROR_REPORT(&device->common,
-                         ADI_COMMON_ERRSRC_API,
-                         ADI_COMMON_ERR_API_FAIL,
-                         ADI_COMMON_ACT_ERR_CHECK_PARAM,
-                         NULL,
-                         "Port A and B freuqency ranges cannot overlap.");
-        ADI_API_RETURN(device)
-    }
+    /* Allow frequency range overlapping when Manual Rx Port Switch Enabled */
+	if (!switchConfig->manualRxPortSwitch)
+	{
+		/* Make sure the two ranges do not overlap */
+		if ((switchConfig->minFreqPortA_Hz <= switchConfig->maxFreqPortB_Hz) &&
+		    (switchConfig->minFreqPortB_Hz <= switchConfig->maxFreqPortA_Hz))
+		{
+			ADI_ERROR_REPORT(&device->common,
+				ADI_COMMON_ERRSRC_API,
+				ADI_COMMON_ERR_API_FAIL,
+				ADI_COMMON_ACT_ERR_CHECK_PARAM,
+				NULL,
+				"Port A and B frequency ranges cannot overlap.");
+			ADI_API_RETURN(device)
+		}
+	}
      
     ADI_API_RETURN(device);
 }
@@ -1729,7 +1732,7 @@ static __maybe_unused int32_t __maybe_unused adi_adrv9001_Rx_PortSwitch_Inspect_
 int32_t adi_adrv9001_Rx_PortSwitch_Inspect(adi_adrv9001_Device_t *device,
                                            adi_adrv9001_RxPortSwitchCfg_t *switchConfig)
 {
-    uint8_t armReadBack[33] = { 0 };
+    uint8_t armReadBack[34] = { 0 };
     uint8_t channelMask = 0;
     uint32_t offset = 0;
 
@@ -1742,7 +1745,8 @@ int32_t adi_adrv9001_Rx_PortSwitch_Inspect(adi_adrv9001_Device_t *device,
     adrv9001_ParseEightBytes(&offset, armReadBack, &switchConfig->minFreqPortB_Hz);
     adrv9001_ParseEightBytes(&offset, armReadBack, &switchConfig->maxFreqPortB_Hz);
 
-    switchConfig->enable = (bool) armReadBack[offset];
+    switchConfig->enable = (bool) armReadBack[offset++];
+	switchConfig->manualRxPortSwitch = (bool) armReadBack[offset++];
     ADI_API_RETURN(device);
 }
 
@@ -2202,4 +2206,126 @@ int32_t adi_adrv9001_Rx_Rssi_Manual_Status_Get(adi_adrv9001_Device_t *adrv9001,
     }
 
 	ADI_API_RETURN(adrv9001);
+}
+
+static __maybe_unused int32_t __maybe_unused adi_adrv9001_Rx_ActivePortSwitch_Set_Validate(adi_adrv9001_Device_t *device,
+	                                                                                       adi_common_ChannelNumber_e channel,
+	                                                                                       adi_adrv9001_RxRfInputSel_e nextActivePort)
+{
+	adi_adrv9001_RxPortSwitchCfg_t portSwitchCfg = { 0 };
+
+	ADI_RANGE_CHECK(device, channel, ADI_CHANNEL_1, ADI_CHANNEL_2);
+	ADI_RANGE_CHECK(device, nextActivePort, ADI_ADRV9001_RX_A, ADI_ADRV9001_RX_B);
+
+	ADI_EXPECT(adi_adrv9001_Rx_PortSwitch_Inspect, device, &portSwitchCfg);
+
+	if (!portSwitchCfg.enable)
+	{
+		ADI_ERROR_REPORT(device,
+			             ADI_COMMON_ERRSRC_API,
+			             ADI_COMMON_ERR_API_FAIL,
+			             ADI_COMMON_ACT_ERR_CHECK_PARAM,
+			             portSwitchCfg.enable,
+			             "Error attempting to set next Rx port for the specified channel. adi_adrv9001_RxPortSwitchCfg_t.enable should be enabled");
+		ADI_API_RETURN(device);
+	}
+
+	if (!portSwitchCfg.manualRxPortSwitch)
+	{
+		ADI_ERROR_REPORT(device,
+			             ADI_COMMON_ERRSRC_API,
+			             ADI_COMMON_ERR_API_FAIL,
+			             ADI_COMMON_ACT_ERR_CHECK_PARAM,
+			             portSwitchCfg.manualRxPortSwitch,
+			             "Error attempting to set next Rx port for the specified channel. adi_adrv9001_RxPortSwitchCfg_t.manualRxPortSwitch should be enabled");
+		ADI_API_RETURN(device);
+	}
+
+	ADI_API_RETURN(device);
+}
+
+int32_t adi_adrv9001_Rx_ActivePortSwitch_Set(adi_adrv9001_Device_t *device,
+	                                         adi_common_ChannelNumber_e channel,
+	                                         adi_adrv9001_RxRfInputSel_e nextActivePort)
+{
+	uint8_t armData[1] = { 0 };
+	uint8_t extData[2] = { 0 };
+
+	ADI_PERFORM_VALIDATION(adi_adrv9001_Rx_ActivePortSwitch_Set_Validate, device, channel, nextActivePort);
+
+	armData[0] = nextActivePort;
+
+	/* Write new port to ARM mailbox */
+	ADI_EXPECT(adi_adrv9001_arm_Memory_Write, device, (uint32_t) ADRV9001_ADDR_ARM_MAILBOX_SET, &armData[0], sizeof(armData), ADI_ADRV9001_ARM_SINGLE_SPI_WRITE_MODE_STANDARD_BYTES_4);
+
+	extData[0] = adi_adrv9001_Radio_MailboxChannel_Get(ADI_RX, channel);
+	extData[1] = OBJID_CFG_RX_PORT_SWITCHING;
+
+	ADI_EXPECT(adi_adrv9001_arm_Cmd_Write, device, (uint8_t)ADRV9001_ARM_SET_OPCODE, &extData[0], sizeof(extData));
+
+	ADI_API_RETURN(device);
+}
+
+static __maybe_unused int32_t __maybe_unused adi_adrv9001_Rx_ActivePortSwitch_Get_Validate(adi_adrv9001_Device_t *device,
+	                                                                                       adi_common_ChannelNumber_e channel,
+	                                                                                       adi_adrv9001_RxRfInputSel_e *nextActivePort)
+{
+	adi_adrv9001_RxPortSwitchCfg_t portSwitchCfg = { 0 };
+
+	ADI_RANGE_CHECK(device, channel, ADI_CHANNEL_1, ADI_CHANNEL_2);
+	ADI_NULL_PTR_RETURN(&device->common, nextActivePort);
+
+	ADI_EXPECT(adi_adrv9001_Rx_PortSwitch_Inspect, device, &portSwitchCfg);
+
+	if (!portSwitchCfg.enable)
+	{
+		ADI_ERROR_REPORT(device,
+			             ADI_COMMON_ERRSRC_API,
+			             ADI_COMMON_ERR_API_FAIL,
+			             ADI_COMMON_ACT_ERR_CHECK_PARAM,
+			             portSwitchCfg.enable,
+			             "Error attempting to get next Rx port for the specified channel. adi_adrv9001_RxPortSwitchCfg_t.enable should be enabled");
+		ADI_API_RETURN(device);
+	}
+
+	if (!portSwitchCfg.manualRxPortSwitch)
+	{
+		ADI_ERROR_REPORT(device,
+			             ADI_COMMON_ERRSRC_API,
+			             ADI_COMMON_ERR_API_FAIL,
+			             ADI_COMMON_ACT_ERR_CHECK_PARAM,
+			             portSwitchCfg.manualRxPortSwitch,
+			             "Error attempting to get next Rx port for the specified channel. adi_adrv9001_RxPortSwitchCfg_t.manualRxPortSwitch should be enabled");
+		ADI_API_RETURN(device);
+	}
+
+	ADI_API_RETURN(device);
+}
+
+int32_t adi_adrv9001_Rx_ActivePortSwitch_Get(adi_adrv9001_Device_t *device,
+	                                         adi_common_ChannelNumber_e channel,
+	                                         adi_adrv9001_RxRfInputSel_e *nextActivePort)
+{
+	uint8_t armReadBack[1] = { 0 };
+	uint8_t extData[2] = { 0 };
+
+	ADI_PERFORM_VALIDATION(adi_adrv9001_Rx_ActivePortSwitch_Get_Validate, device, channel, nextActivePort);
+
+	/* Invoke the GET command */
+	extData[0] = adi_adrv9001_Radio_MailboxChannel_Get(ADI_RX, channel);
+	extData[1] = OBJID_CFG_RX_PORT_SWITCHING;
+	ADI_EXPECT(adi_adrv9001_arm_Cmd_Write, device, (uint8_t)ADRV9001_ARM_GET_OPCODE, &extData[0], sizeof(extData));
+
+	/* Wait for command to finish executing */
+	ADRV9001_ARM_CMD_STATUS_WAIT_EXPECT(device,
+		                               (uint8_t)ADRV9001_ARM_GET_OPCODE,
+		                               extData[1],
+		                               (uint32_t)ADI_ADRV9001_RX_INTERFACE_CONTROL_TIMEOUT_US,
+		                               (uint32_t)ADI_ADRV9001_RX_INTERFACE_CONTROL_INTERVAL_US);
+
+	/* Read and parse the data */
+	ADI_EXPECT(adi_adrv9001_arm_Memory_Read, device, ADRV9001_ADDR_ARM_MAILBOX_GET, armReadBack, sizeof(armReadBack), false);
+	*nextActivePort = (adi_adrv9001_RxRfInputSel_e)armReadBack[0];
+
+	ADI_API_RETURN(device);
 }

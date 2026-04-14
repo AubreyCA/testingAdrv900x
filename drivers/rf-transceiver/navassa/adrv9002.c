@@ -31,6 +31,8 @@
  * EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 *******************************************************************************/
 #include <stdint.h>
+#include <initialize.h>
+
 #include <string.h>
 #include "no_os_print_log.h"
 #include "no_os_error.h"
@@ -976,9 +978,12 @@ static int adrv9001_rx_path_config(struct adrv9002_rf_phy *phy,
 		if (!rx->channel.enabled)
 			continue;
 
-		if (!rx->pin_cfg)
+		if (!rx->pin_cfg){
+			printf("No pin config for RX%u, skipping pin configuration\n", rx->channel.idx + 1);
 			goto agc_cfg;
-
+}else{
+			printf("Configuring pin control for RX%u\n", rx->channel.idx + 1);	
+}
 		ret = api_call(phy, adi_adrv9001_Rx_GainControl_PinMode_Configure,
 			       rx->channel.number, rx->pin_cfg);
 		if (ret)
@@ -1812,18 +1817,47 @@ int adrv9002_setup(struct adrv9002_rf_phy *phy)
 	if (ret)
 		return ret;
 
-	ret = adrv9002_digital_init(phy);
+	// ret = adrv9002_digital_init(phy);
 	if (ret)
 		return ret;
 
-	ret = adrv9002_radio_init(phy);
+	// ret = adrv9002_radio_init(phy);
 	if (ret)
 		return ret;
-
+		printf("here!\n");
+		fflush(stdout);
+	ret = initialize(phy->adrv9001,phy);
+	if(ret)
+		return ret;
+	
+	printf("\nstarting adrv9002_tx_set_dac_full_scale\n");
 	/* should be done before init calibrations */
 	ret = adrv9002_tx_set_dac_full_scale(phy);
 	if (ret)
 		return ret;
+
+	printf("Starting calibrate\n");
+	ret = calibrate(phy->adrv9001);
+	if (ret)
+	{
+		return ret;
+	}
+	
+	printf("Starting configure\n");
+	ret=configure(phy->adrv9001);
+		if (ret)
+	{
+		return ret;
+	}
+	
+	printf("Starting prime\n");
+	ret=prime(phy->adrv9001);
+		if (ret)
+	{
+		return ret;
+	}
+	
+	printf("ending prime starting fh configure\n");
 
 	if (phy->curr_profile->sysConfig.fhModeOn) {
 		ret = api_call(phy, adi_adrv9001_fh_Configure, &phy->fh);
@@ -1831,29 +1865,48 @@ int adrv9002_setup(struct adrv9002_rf_phy *phy)
 			return ret;
 	}
 
-	adrv9002_init_cals_set(phy, "auto");
+	printf("starting dpd\n");
 
-	ret = api_call(phy, adi_adrv9001_cals_InitCals_Run, &phy->init_cals,
-		       60000, &init_cals_error);
-	if (ret)
-		return ret;
+	// adrv9002_init_cals_set(phy, "auto");
+
+	// ret = api_call(phy, adi_adrv9001_cals_InitCals_Run, &phy->init_cals,
+	// 	       60000, &init_cals_error);
+	// if (ret)
+	// 	return ret;
+for (int chan = 0; chan < NO_OS_ARRAY_SIZE(phy->channels); chan++) {
+		struct adrv9002_chan *c = phy->channels[chan];
+		struct adi_adrv9001_ChannelEnablementDelays en_delays;
+
+		if (!c->enabled)
+			continue;
+
+		if (c->port == ADI_RX) {
+			ret = adrv9002_ext_lna_set(phy, chan_to_rx(c));
+			if (ret)
+				return ret;
+		}
+	}
 
 	ret = adrv9002_dpd_ext_path_set(phy);
 	if (ret)
 		return ret;
 
+	printf("starting rx path config\n");
 	ret = adrv9001_rx_path_config(phy, init_state);
 	if (ret)
 		return ret;
+	printf("starting tx path config\n");
 
 	ret = adrv9002_tx_path_config(phy, init_state);
 	if (ret)
 		return ret;
+	printf("starting gpintmask set\n");
 
 	/* unmask IRQs */
 	ret = api_call(phy, adi_adrv9001_gpio_GpIntMask_Set, ~ADRV9002_IRQ_MASK);
 	if (ret)
 		return ret;
+	printf("starting dpio config\n");
 
 	return adrv9002_dgpio_config(phy);
 }
@@ -1891,7 +1944,7 @@ int adrv9002_intf_change_delay(const struct adrv9002_rf_phy *phy,
 		}
 	}
 
-	return api_call(phy, adi_adrv9001_Ssi_Delay_Configure, phy->ssi_type, &delays);
+	return api_call(phy, adi_adrv9001_Ssi_Delay_Configure, phy->ssi_type,1, &delays);
 }
 
 adi_adrv9001_SsiTestModeData_e adrv9002_get_test_pattern(
@@ -2082,7 +2135,7 @@ static int adrv9002_intf_tuning(const struct adrv9002_rf_phy *phy)
 		}
 	}
 
-	return api_call(phy, adi_adrv9001_Ssi_Delay_Configure, phy->ssi_type, &delays);
+	return api_call(phy, adi_adrv9001_Ssi_Delay_Configure, phy->ssi_type,1, &delays);
 
 }
 
@@ -2314,7 +2367,8 @@ int adrv9002_init(struct adrv9002_rf_phy *phy,
 		adrv9002_port_enable(phy, chan, false);
 	}
 
-	phy->curr_profile = profile;
+	phy->curr_profile = &init_4;
+	// phy->curr_profile = profile;
 	ret = adrv9002_setup(phy);
 	if (ret) {
 		/* try one more time */
@@ -2484,7 +2538,7 @@ int32_t adrv9002_dev_init(struct adrv9002_rf_phy *device,
 		device->channels[c * 2 + 1] = &device->tx_channels[c].channel;
 		/* Initialize AGC */
 		memcpy(&device->rx_channels[c].agc, init_param->agcConfig_init_param,
-		       sizeof(struct adi_adrv9001_GainControlCfg));
+			   sizeof(struct adi_adrv9001_GainControlCfg));
 	}
 
 	device->profile_json = init_param->profile;

@@ -46,6 +46,8 @@
 #include "axi_adc_core.h"
 #include "axi_dac_core.h"
 #include "axi_dmac.h"
+#include "calibrate.h"
+#include "configure.h"
 
 #include "parameters.h"
 
@@ -373,7 +375,7 @@ int main(void)
 	}
 
 	adrv9002_init_par.chip = &chip;
-	adrv9002_init_par.agcConfig_init_param = &agc_defaults;
+	adrv9002_init_par.agcConfig_init_param = &agcCfg_1;
 	adrv9002_init_par.profile = (char *)json_profile;
 	adrv9002_init_par.profile_length = strlen(json_profile);
 	adrv9002_dev_init(&phy, &adrv9002_init_par);
@@ -523,7 +525,7 @@ int main(void)
 #ifndef ADRV9002_RX2TX2
 	Xil_DCacheInvalidateRange((uintptr_t)dac_buffers[1], sizeof(sine_lut_iq));
 #endif
-#endif /* XILINX_PLATFORM */
+#endif /* XILINXp_PLATFORM */
 
 	no_os_mdelay(1000);
 
