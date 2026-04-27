@@ -990,8 +990,7 @@ static int adrv9001_rx_path_config(struct adrv9002_rf_phy *phy,
 			return ret;
 
 agc_cfg:
-		ret = api_call(phy, adi_adrv9001_Rx_GainContro
-			l_Configure,
+		ret = api_call(phy, adi_adrv9001_Rx_GainControl_Configure,
 			       rx->channel.number, &rx->agc);
 		if (ret)
 			return ret;
@@ -1787,6 +1786,132 @@ static int adrv9002_radio_init(struct adrv9002_rf_phy *phy)
 
 	return api_call(phy, adi_adrv9001_arm_System_Program, channel_mask);
 }
+int setupFFH(struct adrv9002_rf_phy* phy){
+	adi_adrv9001_FhCfg_t fhConfig = { 
+		.mode = ADI_ADRV9001_FHMODE_LO_MUX_PREPROCESS, 
+		.rxPortHopSignals = { ADI_ADRV9001_FH_HOP_SIGNAL_1, ADI_ADRV9001_FH_HOP_SIGNAL_1 }, 
+		.txPortHopSignals = { ADI_ADRV9001_FH_HOP_SIGNAL_1, ADI_ADRV9001_FH_HOP_SIGNAL_1 }, 
+		.rxZeroIfEnable = false, 
+		.hopSignalGpioConfig = { { 
+		.pin = ADI_ADRV9001_GPIO_DIGITAL_00, 
+		.polarity = ADI_ADRV9001_GPIO_POLARITY_NORMAL, 
+		.master = ADI_ADRV9001_GPIO_MASTER_BBIC }, { 
+		.pin = ADI_ADRV9001_GPIO_UNASSIGNED, 
+		.polarity = ADI_ADRV9001_GPIO_POLARITY_NORMAL, 
+		.master = ADI_ADRV9001_GPIO_MASTER_BBIC }  }, 
+		.hopTableSelectConfig = { 
+		.hopTableSelectMode = ADI_ADRV9001_FHHOPTABLESELECTMODE_INDEPENDENT, 
+		.hopTableSelectGpioConfig = { { 
+		.pin = ADI_ADRV9001_GPIO_UNASSIGNED, 
+		.polarity = ADI_ADRV9001_GPIO_POLARITY_NORMAL, 
+		.master = ADI_ADRV9001_GPIO_MASTER_BBIC }, { 
+		.pin = ADI_ADRV9001_GPIO_UNASSIGNED, 
+		.polarity = ADI_ADRV9001_GPIO_POLARITY_NORMAL, 
+		.master = ADI_ADRV9001_GPIO_MASTER_BBIC }  } }, 
+		.tableIndexCtrl = ADI_ADRV9001_TABLEINDEXCTRL_AUTO_LOOP, 
+		.minRxGainIndex = 255, 
+		.maxRxGainIndex = 255, 
+		.minTxAtten_mdB = 0, 
+		.maxTxAtten_mdB = 0, 
+		.minOperatingFrequency_Hz = 1500000000, 
+		.maxOperatingFrequency_Hz = 1508000000, 
+		.minFrameDuration_us = 13, 
+		.txAnalogPowerOnFrameDelay = 0, 
+		.numTableIndexPins = 0, 
+		.tableIndexGpioConfig = { { 
+		.pin = ADI_ADRV9001_GPIO_UNASSIGNED, 
+		.polarity = ADI_ADRV9001_GPIO_POLARITY_NORMAL, 
+		.master = ADI_ADRV9001_GPIO_MASTER_BBIC }, { 
+		.pin = ADI_ADRV9001_GPIO_UNASSIGNED, 
+		.polarity = ADI_ADRV9001_GPIO_POLARITY_NORMAL, 
+		.master = ADI_ADRV9001_GPIO_MASTER_BBIC }, { 
+		.pin = ADI_ADRV9001_GPIO_UNASSIGNED, 
+		.polarity = ADI_ADRV9001_GPIO_POLARITY_NORMAL, 
+		.master = ADI_ADRV9001_GPIO_MASTER_BBIC }, { 
+		.pin = ADI_ADRV9001_GPIO_UNASSIGNED, 
+		.polarity = ADI_ADRV9001_GPIO_POLARITY_NORMAL, 
+		.master = ADI_ADRV9001_GPIO_MASTER_BBIC }, { 
+		.pin = ADI_ADRV9001_GPIO_UNASSIGNED, 
+		.polarity = ADI_ADRV9001_GPIO_POLARITY_NORMAL, 
+		.master = ADI_ADRV9001_GPIO_MASTER_BBIC }, { 
+		.pin = ADI_ADRV9001_GPIO_UNASSIGNED, 
+		.polarity = ADI_ADRV9001_GPIO_POLARITY_NORMAL, 
+		.master = ADI_ADRV9001_GPIO_MASTER_BBIC }  }, 
+		.gainSetupByPin = false, 
+		.gainSetupByPinConfig = { { 
+		.numRxGainTableEntries = 0, 
+		.rxGainTable = { 0 }, 
+		.numTxAttenTableEntries = 0, 
+		.txAttenTable = { 0 }, 
+		.numGainCtrlPins = 0, 
+		.gainSelectGpioConfig = { { 
+		.pin = ADI_ADRV9001_GPIO_UNASSIGNED, 
+		.polarity = ADI_ADRV9001_GPIO_POLARITY_NORMAL, 
+		.master = ADI_ADRV9001_GPIO_MASTER_BBIC }, { 
+		.pin = ADI_ADRV9001_GPIO_UNASSIGNED, 
+		.polarity = ADI_ADRV9001_GPIO_POLARITY_NORMAL, 
+		.master = ADI_ADRV9001_GPIO_MASTER_BBIC }, { 
+		.pin = ADI_ADRV9001_GPIO_UNASSIGNED, 
+		.polarity = ADI_ADRV9001_GPIO_POLARITY_NORMAL, 
+		.master = ADI_ADRV9001_GPIO_MASTER_BBIC }  } }, { 
+		.numRxGainTableEntries = 0, 
+		.rxGainTable = { 0 }, 
+		.numTxAttenTableEntries = 0, 
+		.txAttenTable = { 0 }, 
+		.numGainCtrlPins = 0, 
+		.gainSelectGpioConfig = { { 
+		.pin = ADI_ADRV9001_GPIO_UNASSIGNED, 
+		.polarity = ADI_ADRV9001_GPIO_POLARITY_NORMAL, 
+		.master = ADI_ADRV9001_GPIO_MASTER_BBIC }, { 
+		.pin = ADI_ADRV9001_GPIO_UNASSIGNED, 
+		.polarity = ADI_ADRV9001_GPIO_POLARITY_NORMAL, 
+		.master = ADI_ADRV9001_GPIO_MASTER_BBIC }, { 
+		.pin = ADI_ADRV9001_GPIO_UNASSIGNED, 
+		.polarity = ADI_ADRV9001_GPIO_POLARITY_NORMAL, 
+		.master = ADI_ADRV9001_GPIO_MASTER_BBIC }  } }  }, 
+		.enableAGCGainIndexSeeding = false };
+	phy->fh = fhConfig;
+	
+	int error_code = adi_adrv9001_fh_Configure(phy->adrv9001, &fhConfig);
+	ADI_HANDLE_ERROR(error_code, phy->adrv9001);
+	
+	adi_adrv9001_FhHopFrame_t hopTable_MUX_PREPROCESS_1_A[] = { { 
+		.rx1OffsetFrequencyHz = 0, 
+		.rx2OffsetFrequencyHz = 0, 
+		.tx1Attenuation_fifthdB = 0, 
+		.tx2Attenuation_fifthdB = 0, 
+		.rx1GainIndex = 255, 
+		.rx2GainIndex = 255, 
+		.hopFrequencyHz = 1500000000 }, { 
+		.rx1OffsetFrequencyHz = 0, 
+		.rx2OffsetFrequencyHz = 0, 
+		.tx1Attenuation_fifthdB = 0, 
+		.tx2Attenuation_fifthdB = 0, 
+		.rx1GainIndex = 255, 
+		.rx2GainIndex = 255, 
+		.hopFrequencyHz = 1501000000 }, { 
+		.rx1OffsetFrequencyHz = 0, 
+		.rx2OffsetFrequencyHz = 0, 
+		.tx1Attenuation_fifthdB = 0, 
+		.tx2Attenuation_fifthdB = 0, 
+		.rx1GainIndex = 255, 
+		.rx2GainIndex = 255, 
+		.hopFrequencyHz = 1502000000 }, { 
+		.rx1OffsetFrequencyHz = 0, 
+		.rx2OffsetFrequencyHz = 0, 
+		.tx1Attenuation_fifthdB = 0, 
+		.tx2Attenuation_fifthdB = 0, 
+		.rx1GainIndex = 255, 
+		.rx2GainIndex = 255, 
+		.hopFrequencyHz = 1503000000 }  };
+
+	error_code = adi_adrv9001_fh_HopTable_Static_Configure(phy->adrv9001, ADI_ADRV9001_FHMODE_LO_MUX_PREPROCESS, ADI_ADRV9001_FH_HOP_SIGNAL_1, ADI_ADRV9001_FHHOPTABLE_A, hopTable_MUX_PREPROCESS_1_A, 4);
+	ADI_HANDLE_ERROR(error_code, phy->adrv9001);
+	
+	return error_code;
+
+}
+
 
 int adrv9002_setup(struct adrv9002_rf_phy *phy)
 {
@@ -1827,15 +1952,18 @@ int adrv9002_setup(struct adrv9002_rf_phy *phy)
 		return ret;
 		printf("here!\n");
 		fflush(stdout);
-	ret = initialize(phy->adrv9001,phy);
+	ret = initialize(phy->adrv9001);
 	if(ret)
 		return ret;
-	
-	printf("\nstarting adrv9002_tx_set_dac_full_scale\n");
-	/* should be done before init calibrations */
-	ret = adrv9002_tx_set_dac_full_scale(phy);
-	if (ret)
+	if(setupFFH(phy)){
 		return ret;
+	}
+	
+	// printf("\nstarting adrv9002_tx_set_dac_full_scale\n");
+	/* should be done before init calibrations */
+	// ret = adrv9002_tx_set_dac_full_scale(phy);
+	// if (ret)
+		// return ret;
 
 	printf("Starting calibrate\n");
 	ret = calibrate(phy->adrv9001);
@@ -1858,13 +1986,13 @@ int adrv9002_setup(struct adrv9002_rf_phy *phy)
 		return ret;
 	}
 	
-	printf("ending prime starting fh configure\n");
+	// printf("ending prime starting fh configure\n");
 
-	if (phy->curr_profile->sysConfig.fhModeOn) {
-		ret = api_call(phy, adi_adrv9001_fh_Configure, &phy->fh);
-		if (ret)
-			return ret;
-	}
+	// if (phy->curr_profile->sysConfig.fhModeOn) {
+	// 	ret = api_call(phy, adi_adrv9001_fh_Configure, &phy->fh);
+	// 	if (ret)
+	// 		return ret;
+	// }
 
 	printf("starting dpd\n");
 

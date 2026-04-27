@@ -6,13 +6,13 @@
 /* The customer assumes all risks related to the use of this code. */
 
 
+/* Transceiver Name: ADRV9002*/
+/* Silicon Revision: C0*/
+/* Evaluation Board Revision: C*/
+/* Tx / Rx optimal carrier frequencies: 3 GHz to 6 GHz*/
+/* External LO optimal frequencies: 6 GHz to 12 GHz*/
 /* */
-/* Silicon Revision: Presumed C0*/
-/* */
-/* Tx / Rx optimal carrier frequencies: 30 MHz to 6 GHz*/
-/* External LO optimal frequencies: 60 MHz to 12 GHz*/
-/* */
-/* FPGA: v0.0.0*/
+/* FPGA: v8.3.31*/
 /* Device Driver: v68.20.12*/
 /* Firmware: v0.22.64*/
 /* Profile Generator: v0.53.13.0*/
@@ -25,25 +25,28 @@
 int prime(adi_adrv9001_Device_t * adrv9001Device_0)
 {
 	int32_t error_code = 0;
+	printf("%s", "Preparing to PRIME");
 
+	// getchar();
 
-	printf("%s", "Priming channels.");
-	error_code = adi_adrv9001_Tx_AttenuationMode_Set(adrv9001Device_0, ADI_CHANNEL_1, ADI_ADRV9001_TX_ATTENUATION_CONTROL_MODE_SPI);
-	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
+	// printf("%s", "Priming channels.");
+	// adi_fpga9001_GpioPinCfg_t gpioPinConfig = { 
+	// 	.mode = ADI_FPGA9001_GPIO_MODE_SOFTWARE, 
+	// 	.direction = ADI_FPGA9001_GPIO_DIRECTION_OUTPUT, 
+	// 	.dataOut = ADI_FPGA9001_GPIO_DATAOUT_CLEAR, 
+	// 	.pin = ADI_FPGA9001_GPIO_00, 
+	// 	.hwSourceMode = ADI_FPGA9001_GPIOHWSOURCEMODE_SELECT_TDD_TX1_ENABLE };
+
+	// error_code = adi_fpga9001_gpio_pin_Configure(fpga9001Device_0, &gpioPinConfig);
+	// ADI_HANDLE_ERROR(error_code, fpga9001Device_0);
 	
-	error_code = adi_adrv9001_Tx_AttenuationMode_Set(adrv9001Device_0, ADI_CHANNEL_2, ADI_ADRV9001_TX_ATTENUATION_CONTROL_MODE_SPI);
+	error_code = adi_adrv9001_Tx_AttenuationMode_Set(adrv9001Device_0, ADI_CHANNEL_1, ADI_ADRV9001_TX_ATTENUATION_CONTROL_MODE_SPI);
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Radio_Channel_ToPrimed(adrv9001Device_0, ADI_RX, ADI_CHANNEL_1);
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
-	error_code = adi_adrv9001_Radio_Channel_ToPrimed(adrv9001Device_0, ADI_RX, ADI_CHANNEL_2);
-	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
-	
 	error_code = adi_adrv9001_Radio_Channel_ToPrimed(adrv9001Device_0, ADI_TX, ADI_CHANNEL_1);
-	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
-	
-	error_code = adi_adrv9001_Radio_Channel_ToPrimed(adrv9001Device_0, ADI_TX, ADI_CHANNEL_2);
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 

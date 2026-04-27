@@ -68,7 +68,7 @@ extern adi_adrv9001_GpioCtrlInitCfg_t gpioCtrlInitCfg;
     printf("Variable name: %s \n", device_context->common.error.varName); \
     printf("Error message: %s \n", device_context->common.error.errormessage); \
 }
-int initialize(adi_adrv9001_Device_t *adrv9001Device_0,  struct adrv9002_rf_phy * phy);
+int initialize(adi_adrv9001_Device_t *adrv9001Device_0);
 
 #ifdef __cplusplus
 }

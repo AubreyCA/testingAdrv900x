@@ -30,7 +30,7 @@
 
 
 
-int initialize(adi_adrv9001_Device_t * adrv9001Device_0, struct adrv9002_rf_phy * phy)
+int initialize(adi_adrv9001_Device_t * adrv9001Device_0)
 {
 	int32_t error_code = 0;
 
@@ -67,12 +67,12 @@ int initialize(adi_adrv9001_Device_t * adrv9001Device_0, struct adrv9002_rf_phy 
 	error_code = adi_adrv9001_arm_AhbSpiBridge_Enable(adrv9001Device_0);
 	LOG_COMPLETION("adi_adrv9001_arm_AhbSpiBridge_Enable");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
-	error_code = adi_adrv9001_Utilities_StreamImage_Load(phy->adrv9001, "Navassa_Stream.bin", ADI_ADRV9001_ARM_SINGLE_SPI_WRITE_MODE_STANDARD_BYTES_252);
+	error_code = adi_adrv9001_Utilities_StreamImage_Load(adrv9001Device_0, "Navassa_Stream.bin", ADI_ADRV9001_ARM_SINGLE_SPI_WRITE_MODE_STANDARD_BYTES_252);
 	LOG_COMPLETION("adi_adrv9001_Utilities_StreamImage_Load");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 
 	/* program arm firmware */
-	error_code = adi_adrv9001_Utilities_ArmImage_Load(phy->adrv9001, "Navassa_EvaluationFw.bin", ADI_ADRV9001_ARM_SINGLE_SPI_WRITE_MODE_STANDARD_BYTES_252);
+	error_code = adi_adrv9001_Utilities_ArmImage_Load(adrv9001Device_0, "Navassa_EvaluationFw.bin", ADI_ADRV9001_ARM_SINGLE_SPI_WRITE_MODE_STANDARD_BYTES_252);
 	LOG_COMPLETION("adi_adrv9001_Utilities_ArmImage_Load");
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 

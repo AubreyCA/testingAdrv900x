@@ -68,7 +68,8 @@
 #else
 #include "Navassa_CMOS_profile.h"
 #endif
-
+#include "no_os_gpio.h"
+#include "xilinx_gpio.h"
 /* ADC/DAC Buffers */
 #if defined(DMA_EXAMPLE) || defined(IIO_SUPPORT)
 static uint32_t dac_buffers[IIO_DEV_COUNT][DAC_BUFFER_SAMPLES  *
@@ -268,7 +269,7 @@ static int32_t iio_run(struct iio_axi_adc_init_param *adc_pars,
 	return iio_app_run(app);
 }
 #endif
-
+#define GPIO_FH_HOP 32 + 54
 int main(void)
 {
 	struct adrv9002_init_param adrv9002_init_par = { 0 };
@@ -277,6 +278,21 @@ int main(void)
 	struct adrv9002_chip_info chip = { 0 };
 	struct adrv9002_rf_phy phy = { 0 };
 	int ret;
+	uint8_t hop_pin_state = 0;
+	struct no_os_gpio_desc *gpio_hop;
+	struct no_os_gpio_desc *gpio_desc;
+
+	struct xil_gpio_init_param gpio_hop_extra = {
+		.type = GPIO_PS,
+		.device_id = GPIO_DEVICE_ID
+	};
+	struct  no_os_gpio_init_param gpio_hop_init = {
+		.number = GPIO_FH_HOP,
+		.extra = &gpio_hop_extra,
+		.platform_ops = &xil_gpio_ops,
+	};
+
+	
 
 	struct axi_adc_init rx1_adc_init = {
 		.name = "axi-adrv9002-rx-lpc",
@@ -349,7 +365,7 @@ int main(void)
 	printf("Hello\n");
 
 	/* ADRV9002 */
-	chip.cmos_profile = "Navassa_CMOS_profile.json";
+	chip.cmos_profile = "Navassa_CMOS_profile.json"; //as far as I can tell this never gets used.
 	chip.lvd_profile = "Navassa_LVDS_profile.json";
 	chip.name = "adrv9002-phy";
 	chip.num_channels = 2;
@@ -379,6 +395,7 @@ int main(void)
 	adrv9002_init_par.profile = (char *)json_profile;
 	adrv9002_init_par.profile_length = strlen(json_profile);
 	adrv9002_dev_init(&phy, &adrv9002_init_par);
+	
 
 	/* Initialize the ADC/DAC cores */
 	ret = axi_adc_init_begin(&phy.rx1_adc, &rx1_adc_init);
@@ -426,17 +443,18 @@ int main(void)
 		goto error;
 	}
 #ifndef ADRV9002_RX2TX2
-	ret = axi_adc_init_finish(phy.rx2_adc);
-	if (ret) {
-		printf("axi_adc_init_finish() failed with status %d\n", ret);
-		goto error;
-	}
+	// ret = axi_adc_init_finish(phy.rx2_adc);
+	// if (ret) {
+	// 	printf("axi_adc_init_finish() failed with status %d\n", ret);
+	// 	goto error;
+	// }
+	// ret = axi_dac_init_finish(phy.tx2_dac);
+	// if (ret) {
+	// 	printf("axi_dac_init_finish() failed with status %d\n", ret);
+	// 	goto error;
+	// }
+	// printf("axi dac init finished");
 
-	ret = axi_dac_init_finish(phy.tx2_dac);
-	if (ret) {
-		printf("axi_dac_init_finish() failed with status %d\n", ret);
-		goto error;
-	}
 #endif
 
 	/* Initialize the AXI DMA Controller cores */
@@ -452,40 +470,45 @@ int main(void)
 		goto error;
 	}
 #ifndef ADRV9002_RX2TX2
-	ret = axi_dmac_init(&phy.tx2_dmac, &tx2_dmac_init);
-	if (ret) {
-		printf("axi_dmac_init() failed with status %d\n", ret);
-		goto error;
-	}
+	// ret = axi_dmac_init(&phy.tx2_dmac, &tx2_dmac_init);
+	// if (ret) {
+	// 	printf("axi_dmac_init() failed with status %d\n", ret);
+	// 	goto error;
+	// }
 
-	ret = axi_dmac_init(&phy.rx2_dmac, &rx2_dmac_init);
-	if (ret) {
-		printf("axi_dmac_init() failed with status %d\n", ret);
-		goto error;
-	}
+	// ret = axi_dmac_init(&phy.rx2_dmac, &rx2_dmac_init);
+	// if (ret) {
+	// 	printf("axi_dmac_init() failed with status %d\n", ret);
+	// 	goto error;
+	// }
 #endif
+	printf("dmac init");
 
 	sampling_freq = phy.curr_profile->rx.rxChannelCfg[0].profile.rxOutputRate_Hz;
-
+#define DMA_EXAMPLE
 #ifdef DMA_EXAMPLE
+	uint8_t init_cals_error = 0;
+
 	/* For TDD profiles, TX channels are left in PRIMED after adrv9002_setup().
 	 * Explicitly transition to RF_ENABLED to activate the RF output path. */
 	if (phy.curr_profile->sysConfig.duplexMode == ADI_ADRV9001_TDD_MODE) {
+		printf("tdd profile loaded \n\n\n\nhere!\n\n\n\n");
+		
 		adi_adrv9001_Radio_Channel_ToState(phy.adrv9001, ADI_TX,
 						   ADI_CHANNEL_1,
 						   ADI_ADRV9001_CHANNEL_RF_ENABLED);
-		adi_adrv9001_Radio_Channel_ToState(phy.adrv9001, ADI_TX,
-						   ADI_CHANNEL_2,
-						   ADI_ADRV9001_CHANNEL_RF_ENABLED);
+		// adi_adrv9001_Radio_Channel_ToState(phy.adrv9001, ADI_TX,
+						//    ADI_CHANNEL_2,
+						//    ADI_ADRV9001_CHANNEL_RF_ENABLED);
 	}
 
 	axi_dac_load_custom_data(phy.tx1_dac, sine_lut_iq,
 				 NO_OS_ARRAY_SIZE(sine_lut_iq),
 				 (uintptr_t)dac_buffers[0]);
 #ifndef ADRV9002_RX2TX2
-	axi_dac_load_custom_data(phy.tx2_dac, sine_lut_iq,
-				 NO_OS_ARRAY_SIZE(sine_lut_iq),
-				 (uintptr_t)dac_buffers[1]);
+	// axi_dac_load_custom_data(phy.tx2_dac, sine_lut_iq,
+	// 			 NO_OS_ARRAY_SIZE(sine_lut_iq),
+	// 			 (uintptr_t)dac_buffers[1]);
 #endif
 #ifdef XILINX_PLATFORM
 	Xil_DCacheFlush();
@@ -503,7 +526,12 @@ int main(void)
 		// Address of data destination
 		.dest_addr = 0
 	};
+	printf("started dmac transfer\n");
+	fflush(stdout);
 	axi_dmac_transfer_start(phy.tx1_dmac, &transfer1);
+	printf("finished dmac transfer\n");
+	fflush(stdout);
+
 #ifndef ADRV9002_RX2TX2
 	struct axi_dma_transfer transfer2 = {
 		// Number of bytes to write/read
@@ -517,7 +545,7 @@ int main(void)
 		// Address of data destination
 		.dest_addr = 0
 	};
-	axi_dmac_transfer_start(phy.tx2_dmac, &transfer2);
+	// axi_dmac_transfer_start(phy.tx2_dmac, &transfer2);
 #endif
 
 #ifdef XILINX_PLATFORM
@@ -529,65 +557,65 @@ int main(void)
 
 	no_os_mdelay(1000);
 
-	struct axi_dma_transfer read_transfer1 = {
-		// Number of bytes to write/read
-		.size = ADC_BUFFER_SAMPLES * ADRV9001_I_Q_CHANNELS * 2, /* nr of samples * rx1 i/q, rx2 i/q * bytes per sample */
-		// Transfer done flag
-		.transfer_done = 0,
-		// Signal transfer mode
-		.cyclic = NO,
-		// Address of data source
-		.src_addr = 0,
-		// Address of data destination
-		.dest_addr = (uintptr_t)adc_buffers[0]
-	};
+	// struct axi_dma_transfer read_transfer1 = {
+	// 	// Number of bytes to write/read
+	// 	.size = ADC_BUFFER_SAMPLES * ADRV9001_I_Q_CHANNELS * 2, /* nr of samples * rx1 i/q, rx2 i/q * bytes per sample */
+	// 	// Transfer done flag
+	// 	.transfer_done = 0,
+	// 	// Signal transfer mode
+	// 	.cyclic = NO,
+	// 	// Address of data source
+	// 	.src_addr = 0,
+	// 	// Address of data destination
+	// 	.dest_addr = (uintptr_t)adc_buffers[0]
+	// };
 	/* Transfer ADC_BUFFER_SAMPLES samples from ADC to MEM */
 #ifdef ADRV9002_RX2TX2
-	axi_adc_update_active_channels(phy.rx1_adc, 0xf);
+	// axi_adc_update_active_channels(phy.rx1_adc, 0xf);
 #else
-	axi_adc_update_active_channels(phy.rx1_adc, 0x3);
+	// axi_adc_update_active_channels(phy.rx1_adc, 0x3);
 #endif
-	axi_dmac_transfer_start(phy.rx1_dmac, &read_transfer1);
-	ret = axi_dmac_transfer_wait_completion(phy.rx1_dmac, 500);
-	if (ret)
-		return ret;
+	// axi_dmac_transfer_start(phy.rx1_dmac, &read_transfer1);
+	// ret = axi_dmac_transfer_wait_completion(phy.rx1_dmac, 500);
+	// if (ret)
+	// 	return ret;
 #ifdef XILINX_PLATFORM
-	Xil_DCacheInvalidateRange((uintptr_t)adc_buffers[0],
-				  ADC_BUFFER_SAMPLES * /* nr of samples */
-				  ADRV9001_I_Q_CHANNELS * /* rx1 i/q, rx2 i/q*/
-				  2 /* bytes per sample */);
+	// Xil_DCacheInvalidateRange((uintptr_t)adc_buffers[0],
+	// 			  ADC_BUFFER_SAMPLES * /* nr of samples */
+	// 			  ADRV9001_I_Q_CHANNELS * /* rx1 i/q, rx2 i/q*/
+	// 			  2 /* bytes per sample */);
 #endif /* XILINX_PLATFORM */
 #ifndef ADRV9002_RX2TX2
-	struct axi_dma_transfer read_transfer2 = {
-		// Number of bytes to write/read
-		.size = ADC_BUFFER_SAMPLES * ADRV9001_I_Q_CHANNELS * 2, /* nr of samples * rx1 i/q, rx2 i/q * bytes per sample */
-		// Transfer done flag
-		.transfer_done = 0,
-		// Signal transfer mode
-		.cyclic = NO,
-		// Address of data source
-		.src_addr = 0,
-		// Address of data destination
-		.dest_addr = (uintptr_t)adc_buffers[1]
-	};
-	axi_adc_update_active_channels(phy.rx2_adc, 0x3);
-	axi_dmac_transfer_start(phy.rx2_dmac, &read_transfer2);
-	ret = axi_dmac_transfer_wait_completion(phy.rx2_dmac, 500);
-	if (ret)
-		return ret;
+	// struct axi_dma_transfer read_transfer2 = {
+	// 	// Number of bytes to write/read
+	// 	.size = ADC_BUFFER_SAMPLES * ADRV9001_I_Q_CHANNELS * 2, /* nr of samples * rx1 i/q, rx2 i/q * bytes per sample */
+	// 	// Transfer done flag
+	// 	.transfer_done = 0,
+	// 	// Signal transfer mode
+	// 	.cyclic = NO,
+	// 	// Address of data source
+	// 	.src_addr = 0,
+	// 	// Address of data destination
+	// 	.dest_addr = (uintptr_t)adc_buffers[1]
+	// };
+	// axi_adc_update_active_channels(phy.rx2_adc, 0x3);
+	// axi_dmac_transfer_start(phy.rx2_dmac, &read_transfer2);
+	// ret = axi_dmac_transfer_wait_completion(phy.rx2_dmac, 500);
+	// if (ret)
+	// 	return ret;
 #ifdef XILINX_PLATFORM
 	Xil_DCacheInvalidateRange((uintptr_t)adc_buffers[1],
 				  ADC_BUFFER_SAMPLES * /* nr of samples */
 				  ADRV9001_I_Q_CHANNELS * /* nr of channels */
 				  2 /* bytes per sample */);
 #endif /* XILINX_PLATFORM */
-	printf("DMA_EXAMPLE Rx2: address=%#lx samples=%lu channels=%u bits=%lu\n",
-	       (uintptr_t)adc_buffers[1], ADC_BUFFER_SAMPLES * rx2_adc_init.num_channels,
-	       rx2_adc_init.num_channels, 8 * sizeof(adc_buffers[1][0]));
+	// printf("DMA_EXAMPLE Rx2: address=%#lx samples=%lu channels=%u bits=%lu\n",
+	//        (uintptr_t)adc_buffers[1], ADC_BUFFER_SAMPLES * rx2_adc_init.num_channels,
+	//        rx2_adc_init.num_channels, 8 * sizeof(adc_buffers[1][0]));
 #endif
-	printf("DMA_EXAMPLE Rx1: address=%#lx samples=%lu channels=%u bits=%lu\n",
-	       (uintptr_t)adc_buffers[0], ADC_BUFFER_SAMPLES * rx1_adc_init.num_channels,
-	       rx1_adc_init.num_channels, 8 * sizeof(adc_buffers[0][0]));
+	// printf("DMA_EXAMPLE Rx1: address=%#lx samples=%lu channels=%u bits=%lu\n",
+	//        (uintptr_t)adc_buffers[0], ADC_BUFFER_SAMPLES * rx1_adc_init.num_channels,
+	//        rx1_adc_init.num_channels, 8 * sizeof(adc_buffers[0][0]));
 #endif
 
 	no_os_mdelay(100);
@@ -637,9 +665,32 @@ int main(void)
 		goto error;
 	}
 #endif
+	ret = no_os_gpio_get(&gpio_hop, &gpio_hop_init);
+	if (ret) {
+		printf("no_os_gpio_get() failed with status %d\n", ret);
+		goto error;
+	}
+	ret = no_os_gpio_direction_output(gpio_hop, hop_pin_state);
+	if (ret) {
+		printf("no_os_gpio_direction_output() failed with status %d\n", ret);
+		goto error;
+	}
+	printf("GPIO FH HOP configured as output, starting toggling\n");
+	while (1){
+		hop_pin_state = !hop_pin_state ;
+		ret = no_os_gpio_set_value(gpio_hop, hop_pin_state);
+		if (ret) {
+			printf("no_os_gpio_set_value() failed with status %d\n", ret);
+			goto error;
+		}
+		no_os_mdelay(1000);
+	}
+
+
 	printf("Bye\n");
 
 error:
+	no_os_gpio_remove(gpio_hop);
 	adi_adrv9001_HwClose(phy.adrv9001);
 	axi_adc_remove(phy.rx1_adc);
 	axi_dac_remove(phy.tx1_dac);

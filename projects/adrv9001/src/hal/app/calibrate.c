@@ -6,13 +6,13 @@
 /* The customer assumes all risks related to the use of this code. */
 
 
+/* Transceiver Name: ADRV9002*/
+/* Silicon Revision: C0*/
+/* Evaluation Board Revision: C*/
+/* Tx / Rx optimal carrier frequencies: 3 GHz to 6 GHz*/
+/* External LO optimal frequencies: 6 GHz to 12 GHz*/
 /* */
-/* Silicon Revision: Presumed C0*/
-/* */
-/* Tx / Rx optimal carrier frequencies: 30 MHz to 6 GHz*/
-/* External LO optimal frequencies: 60 MHz to 12 GHz*/
-/* */
-/* FPGA: v0.0.0*/
+/* FPGA: v8.3.31*/
 /* Device Driver: v68.20.12*/
 /* Firmware: v0.22.64*/
 /* Profile Generator: v0.53.13.0*/
@@ -28,10 +28,9 @@ int calibrate(adi_adrv9001_Device_t * adrv9001Device_0)
 
 
 	printf("%s", "Preparing to calibrate. Turn your signal source OFF, then press Enter.");
-	// getchar();
 	adi_adrv9001_InitCals_t initCals_ADRV9001_ALL = { 
 		.sysInitCalMask = (adi_adrv9001_InitCalibrations_e) 0, 
-		.chanInitCalMask = { ADI_ADRV9001_INIT_CAL_TX_QEC | ADI_ADRV9001_INIT_CAL_TX_LO_LEAKAGE | ADI_ADRV9001_INIT_CAL_TX_LB_PD | ADI_ADRV9001_INIT_CAL_TX_BBAF | ADI_ADRV9001_INIT_CAL_TX_BBAF_GD | ADI_ADRV9001_INIT_CAL_TX_ATTEN_DELAY | ADI_ADRV9001_INIT_CAL_TX_DAC | ADI_ADRV9001_INIT_CAL_TX_PATH_DELAY | ADI_ADRV9001_INIT_CAL_RX_HPADC_FLASH | ADI_ADRV9001_INIT_CAL_RX_LPADC | ADI_ADRV9001_INIT_CAL_RX_TIA_CUTOFF | ADI_ADRV9001_INIT_CAL_RX_GROUP_DELAY | ADI_ADRV9001_INIT_CAL_RX_QEC_TCAL | ADI_ADRV9001_INIT_CAL_RX_QEC_FIC | ADI_ADRV9001_INIT_CAL_RX_RF_DC_OFFSET | ADI_ADRV9001_INIT_CAL_RX_GAIN_PATH_DELAY, ADI_ADRV9001_INIT_CAL_TX_QEC | ADI_ADRV9001_INIT_CAL_TX_LO_LEAKAGE | ADI_ADRV9001_INIT_CAL_TX_LB_PD | ADI_ADRV9001_INIT_CAL_TX_BBAF | ADI_ADRV9001_INIT_CAL_TX_BBAF_GD | ADI_ADRV9001_INIT_CAL_TX_ATTEN_DELAY | ADI_ADRV9001_INIT_CAL_TX_DAC | ADI_ADRV9001_INIT_CAL_TX_PATH_DELAY | ADI_ADRV9001_INIT_CAL_RX_HPADC_FLASH | ADI_ADRV9001_INIT_CAL_RX_LPADC | ADI_ADRV9001_INIT_CAL_RX_TIA_CUTOFF | ADI_ADRV9001_INIT_CAL_RX_GROUP_DELAY | ADI_ADRV9001_INIT_CAL_RX_QEC_TCAL | ADI_ADRV9001_INIT_CAL_RX_QEC_FIC | ADI_ADRV9001_INIT_CAL_RX_RF_DC_OFFSET | ADI_ADRV9001_INIT_CAL_RX_GAIN_PATH_DELAY  }, 
+		.chanInitCalMask = { ADI_ADRV9001_INIT_CAL_TX_QEC | ADI_ADRV9001_INIT_CAL_TX_LO_LEAKAGE | ADI_ADRV9001_INIT_CAL_TX_LB_PD | ADI_ADRV9001_INIT_CAL_TX_BBAF | ADI_ADRV9001_INIT_CAL_TX_BBAF_GD | ADI_ADRV9001_INIT_CAL_TX_ATTEN_DELAY | ADI_ADRV9001_INIT_CAL_TX_DAC | ADI_ADRV9001_INIT_CAL_TX_PATH_DELAY | ADI_ADRV9001_INIT_CAL_RX_HPADC_FLASH | ADI_ADRV9001_INIT_CAL_RX_LPADC | ADI_ADRV9001_INIT_CAL_RX_TIA_CUTOFF | ADI_ADRV9001_INIT_CAL_RX_GROUP_DELAY | ADI_ADRV9001_INIT_CAL_RX_QEC_TCAL | ADI_ADRV9001_INIT_CAL_RX_QEC_FIC | ADI_ADRV9001_INIT_CAL_RX_RF_DC_OFFSET | ADI_ADRV9001_INIT_CAL_RX_GAIN_PATH_DELAY, (adi_adrv9001_InitCalibrations_e) 0  }, 
 		.calMode = ADI_ADRV9001_INIT_CAL_MODE_ALL, 
 		.force = false };
 
@@ -50,14 +49,6 @@ int calibrate(adi_adrv9001_Device_t * adrv9001Device_0)
 	error_code = adi_adrv9001_cals_InternalPathDelay_Get(adrv9001Device_0, ADI_TX, ADI_CHANNEL_1, internalPathDelays_ns_TX_1, 6);
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
-	uint32_t internalPathDelays_ns_RX_2[6] = { 0 };
-	error_code = adi_adrv9001_cals_InternalPathDelay_Get(adrv9001Device_0, ADI_RX, ADI_CHANNEL_2, internalPathDelays_ns_RX_2, 6);
-	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
-	
-	uint32_t internalPathDelays_ns_TX_2[6] = { 0 };
-	error_code = adi_adrv9001_cals_InternalPathDelay_Get(adrv9001Device_0, ADI_TX, ADI_CHANNEL_2, internalPathDelays_ns_TX_2, 6);
-	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
-	
 	uint8_t minGainIndex_1 = 187;
 	uint8_t maxGainIndex_1 = 255;
 	error_code = adi_adrv9001_Rx_GainControl_MinMaxGainIndex_Get(adrv9001Device_0, ADI_CHANNEL_1, &minGainIndex_1, &maxGainIndex_1);
@@ -67,22 +58,10 @@ int calibrate(adi_adrv9001_Device_t * adrv9001Device_0)
 	error_code = adi_adrv9001_Rx_GainTable_Read(adrv9001Device_0, ADI_CHANNEL_1, 255, gainTableRows_1, 69, &numGainIndicesRead_1);
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
-	error_code = adi_adrv9001_Rx_GainControl_MinMaxGainIndex_Get(adrv9001Device_0, ADI_CHANNEL_2, &minGainIndex_1, &maxGainIndex_1);
-	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
-	
-	error_code = adi_adrv9001_Rx_GainTable_Read(adrv9001Device_0, ADI_CHANNEL_2, 255, gainTableRows_2, 69, &numGainIndicesRead_1);
-	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
-	
 	error_code = adi_adrv9001_Tx_DataPath_Loopback_Set(adrv9001Device_0, ADI_CHANNEL_1, false);
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	error_code = adi_adrv9001_Ssi_Loopback_Set(adrv9001Device_0, ADI_CHANNEL_1, ADI_ADRV9001_SSI_TYPE_CMOS, false);
-	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
-	
-	error_code = adi_adrv9001_Tx_DataPath_Loopback_Set(adrv9001Device_0, ADI_CHANNEL_2, false);
-	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
-	
-	error_code = adi_adrv9001_Ssi_Loopback_Set(adrv9001Device_0, ADI_CHANNEL_2, ADI_ADRV9001_SSI_TYPE_CMOS, false);
 	ADI_HANDLE_ERROR(error_code, adrv9001Device_0);
 	
 	printf("%s", "Calibrations complete.");
