@@ -80,6 +80,85 @@ __attribute__((aligned(1024)));
 #endif
 
 uint64_t sampling_freq;
+static int adrv9001_tx1_set_freq_and_dma(struct adrv9002_rf_phy *phy, const uint32_t* tx_data, uint32_t tx_data_len, uintptr_t dac_buffer){
+	struct adi_adrv9001_Carrier carrier = {0};
+	struct adi_adrv9001_InitCals init_cals = {0};
+	struct adrv9002_chan * tx1 = &phy->tx_channels[0].channel;
+	struct axi_dma_transfer transfer;
+	uint8_t init_cals_error =0;
+	int ret;
+	unsigned int i =0;
+	printf("channel to state\n");
+	fflush(stdout);
+	for (int i = 0; i < NO_OS_ARRAY_SIZE(phy->channels); i++)
+	{
+		if(phy->channels[i] == NULL){
+			printf("channel %d is null, skipping\n", i);
+			continue;
+		}
+		ret = adrv9002_channel_to_state(phy, phy->channels[i], ADI_ADRV9001_CHANNEL_CALIBRATED, true);
+		if (ret){
+			return ret;
+
+			//disable axi core why in calibrated state
+			adrv9002_axi_interface_enable(phy, phy->channels[i]->idx, phy->channels[i]->port == ADI_TX, false);
+		}
+	}
+	
+
+
+	printf("starting adrv9001_Radio_Carrier_Inspect and Configure\n");
+	ret = adi_adrv9001_Radio_Carrier_Inspect(phy->adrv9001, ADI_TX, tx1->number, &carrier);
+	if (ret){
+		return ret;
+	}
+	carrier.carrierFrequency_Hz = 3000000000ULL;
+	printf("starting adrv9001_Radio_Carrier_Configure\n");
+	ret = adi_adrv9001_Radio_Carrier_Configure(phy->adrv9001, ADI_TX, tx1->number, &carrier);	
+	if (ret){
+		return ret;
+	}
+	init_cals.chanInitCalMask[0] = tx1->lo_cals;
+
+	printf("init cals run\n");
+	ret = adi_adrv9001_cals_InitCals_Run(phy->adrv9001, &init_cals, 600000,&init_cals_error);
+	if (ret){
+		return ret;
+	}
+
+	printf("channel to state\n");
+	// ret = adrv9002_channel_to_state(phy, tx1, ADI_ADRV9001_CHANNEL_RF_ENABLED, true);
+	// if(ret){
+	// 	return ret;
+	// }
+	for (int i = 0; i < NO_OS_ARRAY_SIZE(phy->channels); i++){
+		if(phy->channels[i] == NULL){
+			printf("channel %d is null, skipping\n", i);
+			continue;
+		}
+		//re-enable axi core
+		adrv9002_axi_interface_enable(phy, phy->channels[i]->idx, phy->channels[i]->port == ADI_TX, true);
+		printf("channel to state\n");
+		ret = adrv9002_channel_to_state(phy, phy->channels[i], phy->channels[i]->cached_state, false);
+		if (ret){
+			return ret;
+		}
+	}
+	axi_dmac_transfer_stop(phy->tx1_dmac);
+	ret = axi_dac_load_custom_data(phy->tx1_dac, tx_data,  tx_data_len, dac_buffer);
+	Xil_DCacheFlush();
+
+	transfer = (struct axi_dma_transfer){
+		.size = tx_data_len * sizeof(uint32_t),
+		.transfer_done = 0,
+		.cyclic = CYCLIC,
+		.src_addr = dac_buffer,
+		.dest_addr =0
+	};
+	printf("starting axi_dmac_transfer_start\n");
+	fflush(stdout);
+	return axi_dmac_transfer_start(phy->tx1_dmac, &transfer);
+}
 
 int get_sampling_frequency(struct axi_adc *dev, uint32_t chan,
 			   uint64_t *sampling_freq_hz)
@@ -478,6 +557,7 @@ int main(void)
 						   ADI_CHANNEL_2,
 						   ADI_ADRV9001_CHANNEL_RF_ENABLED);
 	}
+	printf("Loading DAC buffers and starting DMA transfers\n");
 
 	axi_dac_load_custom_data(phy.tx1_dac, sine_lut_iq,
 				 NO_OS_ARRAY_SIZE(sine_lut_iq),
@@ -637,6 +717,13 @@ int main(void)
 		goto error;
 	}
 #endif
+
+	ret = adrv9001_tx1_set_freq_and_dma(&phy, sine_lut_iq, NO_OS_ARRAY_SIZE(sine_lut_iq), (uintptr_t)dac_buffers[0]);
+	if (ret) {
+		printf("adrv9001_tx1_set_freq_and_dma() failed with status %d\n", ret);
+		goto error;
+	}
+
 	printf("Bye\n");
 
 error:
